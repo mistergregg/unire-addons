@@ -1,0 +1,73 @@
+# Unire add-ons
+
+An add-on gives Unire's sandbox extra tools and gives coding agents a skill
+that explains how to use them. Each add-on is one folder.
+
+## Folder format
+
+```
+<id>/
+  addon.json   optional: display name, summary, size, environment
+  SKILL.md     the skill agents read
+  install.sh   optional: installs the tools
+  bin/         optional: commands (must be executable)
+  ...          any other files the add-on needs
+```
+
+The folder name is the add-on id (lowercase, hyphens).
+
+`addon.json`:
+
+```json
+{
+  "name": "3D modelling and printing",
+  "summary": "What it adds, in a sentence or two.",
+  "size": "adds about 1.5 GB",
+  "env": {"KEY": "value"}
+}
+```
+
+`env` is set in the sandbox image after the add-on is installed. Leave it out
+if there is nothing to set.
+
+`SKILL.md` starts with YAML frontmatter, then a markdown body:
+
+```
+---
+name: <id>
+description: What the tools are and when to use them.
+---
+
+# Title
+
+How to use the tools, their limits, and what to tell the owner.
+```
+
+`name` must equal the folder name. Agents see `description` first and use it
+to decide whether to open the skill, so name the concrete triggers (file
+types, tools, kinds of task).
+
+`install.sh` runs as root during the sandbox image build, with the folder
+copied to `/opt/unire-addons/<id>`. Files in `bin/` must be executable.
+
+A folder with only `SKILL.md` is a skill-only add-on: it needs no image
+rebuild.
+
+Any folder in the repo that contains a `SKILL.md` is found, not only top-level
+ones (for example `skills/foo/SKILL.md` is the add-on `foo`).
+
+Skills are installed for Claude Code in `~/.claude/skills/<id>/` and for Codex
+and Antigravity in `~/.agents/skills/<id>/`.
+
+## Safety
+
+`install.sh` runs as root while the image is built. Only add add-on sources
+you trust.
+
+## Add-ons in this repo
+
+- `3d-print` - 3D modelling and printing: build123d, OpenSCAD, trimesh,
+  CuraEngine and ADMesh, plus `unire-3d`, `unire-enclosure` and `unire-slice`.
+  Adds about 1.5 GB.
+- `cad` - Electronics and CAD/CAM: KiCad (`kicad-cli`) and headless FreeCAD.
+  Adds about 3 GB.
