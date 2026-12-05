@@ -1,0 +1,47 @@
+name: Add-on images
+
+# Builds Unire's sandbox image with each add-on, alone and together, the way
+# Unire builds it (its package addons), and runs each add-on's checks in it.
+# The sandbox image, the build tool and the checks come from mistergregg/unire.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  addon:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        addons: ["3d-print", "cad", "3d-print cad"]
+    name: build-and-verify (${{ matrix.addons }})
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: mistergregg/unire
+
+      - uses: actions/checkout@v7
+        with:
+          path: unire-addons
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Build base sandbox image
+        run: docker build -t unire-sandbox:latest docker/sandbox
+
+      - name: Build the image with the add-ons
+        run: go run ./addons/cmd/addon-context unire-addons ${{ matrix.addons }} | docker build --build-arg BASE=unire-sandbox:latest -t unire-addons:test -
+
+      - name: Check each add-on's tools
+        run: |
+          for a in ${{ matrix.addons }}; do
+            docker run --rm -v "$PWD":/workspace -w /workspace unire-addons:test sh "experiments/hardware-pipeline/ci/test-$a.sh"
+          done

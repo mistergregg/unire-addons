@@ -56,8 +56,14 @@ rebuild.
 Any folder in the repo that contains a `SKILL.md` is found, not only top-level
 ones (for example `skills/foo/SKILL.md` is the add-on `foo`).
 
-Skills are installed for Claude Code in `~/.claude/skills/<id>/` and for Codex
-and Antigravity in `~/.agents/skills/<id>/`.
+Each turn, Unire puts the skills of the add-ons that are on in the chat's own
+workspace: `/workspace/.claude/skills/<id>/` (Claude Code and Grok) and
+`/workspace/.agents/skills/<id>/` (Codex and Antigravity). The agent sees each
+skill's description and opens it when the work needs it.
+
+The image check in `.github/workflows/image.yml` builds Unire's sandbox image
+with these add-ons and runs their checks from the unire repo
+(`experiments/hardware-pipeline/ci/test-<id>.sh`).
 
 ## Safety
 
