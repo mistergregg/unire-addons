@@ -1,0 +1,49 @@
+#!/bin/sh
+# unire-office: convert, recalculate and preview office files with headless LibreOffice.
+#   unire-office convert <file> <pdf|docx|xlsx|pptx|odt|ods|odp|csv> [outdir]
+#   unire-office recalc <file.xlsx>        recalculate formulas in place (so cached values exist)
+#   unire-office preview <file> <out.png>  first pages as a picture, to look at and share
+set -eu
+
+# A private profile dir, so two runs never fight over LibreOffice's lock files.
+profile=$(mktemp -d)
+trap 'rm -rf "$profile"' EXIT
+soffice() { command soffice -env:UserInstallation="file://$profile" --headless --norestore "$@" >/dev/null 2>&1; }
+
+cmd=${1:-}
+case "$cmd" in
+  convert)
+    [ $# -ge 3 ] || { echo "usage: unire-office convert <file> <format> [outdir]" >&2; exit 2; }
+    f=$2 fmt=$3 out=${4:-$(dirname -- "$f")}
+    [ -f "$f" ] || { echo "unire-office: no such file: $f" >&2; exit 2; }
+    soffice --convert-to "$fmt" --outdir "$out" "$f"
+    echo "$out/$(basename -- "${f%.*}").$fmt"
+    ;;
+  recalc)
+    [ $# -eq 2 ] || { echo "usage: unire-office recalc <file.xlsx>" >&2; exit 2; }
+    f=$(readlink -f -- "$2")
+    [ -f "$f" ] || { echo "unire-office: no such file: $f" >&2; exit 2; }
+    tmp=$(mktemp -d)
+    soffice --convert-to xlsx --outdir "$tmp" "$f"
+    [ -s "$tmp/$(basename -- "$f")" ] || { echo "unire-office: recalculation failed" >&2; exit 1; }
+    mv "$tmp/$(basename -- "$f")" "$f"
+    rmdir "$tmp"
+    echo "recalculated: $f"
+    ;;
+  preview)
+    [ $# -eq 3 ] || { echo "usage: unire-office preview <file> <out.png>" >&2; exit 2; }
+    f=$2 png=$3
+    [ -f "$f" ] || { echo "unire-office: no such file: $f" >&2; exit 2; }
+    tmp=$(mktemp -d)
+    case "$f" in
+      *.pdf) cp -- "$f" "$tmp/doc.pdf" ;;
+      *) soffice --convert-to pdf --outdir "$tmp" "$f"; mv "$tmp/$(basename -- "${f%.*}").pdf" "$tmp/doc.pdf" ;;
+    esac
+    pdftoppm -png -r 70 -f 1 -l 1 "$tmp/doc.pdf" "$tmp/page"
+    mv "$tmp"/page*.png "$png"
+    rm -rf "$tmp"
+    echo "$png"
+    ;;
+  *)
+    echo "usage: unire-office convert|recalc|preview ..." >&2; exit 2 ;;
+esac

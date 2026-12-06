@@ -77,3 +77,6 @@ you trust.
   Adds about 1.5 GB.
 - `cad` - Electronics and CAD/CAM: KiCad (`kicad-cli`) and headless FreeCAD.
   Adds about 3 GB.
+- `office` - Office documents: openpyxl, python-docx, python-pptx, reportlab,
+  pandas and headless LibreOffice, plus `unire-office` (convert, recalculate,
+  preview). Adds about 700 MB.
