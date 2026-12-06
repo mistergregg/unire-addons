@@ -1,0 +1,8 @@
+{
+  "name": "Office documents",
+  "summary": "Write and edit Excel, Word, PowerPoint and PDF files (openpyxl, python-docx, python-pptx, reportlab, pandas) and convert, recalculate or preview them with headless LibreOffice via unire-office.",
+  "size": "adds about 700 MB",
+  "env": {
+    "PATH": "/opt/office/bin:${PATH}"
+  }
+}
