@@ -45,3 +45,30 @@ jobs:
           for a in ${{ matrix.addons }}; do
             docker run --rm -v "$PWD":/workspace -w /workspace unire-addons:test sh "experiments/hardware-pipeline/ci/test-$a.sh"
           done
+
+  # Add-ons without an install.sh (skills, and add-ons that only run services)
+  # build no image, so check that Unire still reads them: a bad addon.json makes
+  # Unire skip the add-on, and addon-context then fails with the reason.
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        addons: ["web-search"]
+    name: validate (${{ matrix.addons }})
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: mistergregg/unire
+
+      - uses: actions/checkout@v7
+        with:
+          path: unire-addons
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Load the add-on the way Unire does
+        run: go run ./addons/cmd/addon-context unire-addons ${{ matrix.addons }} > /dev/null

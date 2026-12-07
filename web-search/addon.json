@@ -1,0 +1,25 @@
+{
+  "name": "Web search",
+  "summary": "Lets agents search the web and read pages with unire search and unire fetch, including agents on local models that have no search of their own. Runs a small SearXNG search engine next to Unire, or uses your own servers.",
+  "settings": [
+    {
+      "key": "mode",
+      "label": "Search engine",
+      "type": "select",
+      "options": ["builtin", "external"],
+      "default": "builtin",
+      "help": "builtin runs SearXNG next to Unire (about 400 MB to download, then about 90 MB of memory). external runs nothing: search uses the providers you set up yourself (your own SearXNG, Google Programmable Search, Ollama hosted search)."
+    }
+  ],
+  "services": [
+    {
+      "name": "search",
+      "image": "searxng/searxng:latest",
+      "port": 8080,
+      "memory": "512m",
+      "files": {"/etc/searxng/settings.yml": "services/searxng.yml"},
+      "health": "/healthz",
+      "when": {"setting": "mode", "equals": "builtin"}
+    }
+  ]
+}
