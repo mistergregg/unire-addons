@@ -1,0 +1,20 @@
+# Settings for the SearXNG container that Unire runs for the Web search add-on
+# (addon.json, services). Unire copies this file to /etc/searxng/settings.yml
+# before the container starts, with the secret_key below filled in (a random
+# value kept per add-on). Do not write the placeholder syntax in comments: it is
+# expanded wherever it appears.
+#
+# Only Unire talks to this container, so it is a private instance: no rate
+# limiter (which would need Redis) and JSON output on, which Unire reads.
+use_default_settings: true
+
+server:
+  secret_key: "${instance_secret}"
+  limiter: false
+  image_proxy: false
+
+search:
+  safe_search: 0
+  formats:
+    - html
+    - json

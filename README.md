@@ -53,6 +53,12 @@ copied to `/opt/unire-addons/<id>`. Files in `bin/` must be executable.
 A folder with only `SKILL.md` is a skill-only add-on: it needs no image
 rebuild.
 
+An add-on can also ask the owner for **settings** and run **services** (containers
+Unire starts for it), both declared in `addon.json`. Service files go in the
+add-on's `services/` folder, which is not part of the image or the skill. See
+`web-search/` for an example (a SearXNG container that runs only when its `mode`
+setting is `builtin`) and Unire's `docs/addon-settings.md` for the format.
+
 Any folder in the repo that contains a `SKILL.md` is found, not only top-level
 ones (for example `skills/foo/SKILL.md` is the add-on `foo`).
 
@@ -63,7 +69,8 @@ skill's description and opens it when the work needs it.
 
 The image check in `.github/workflows/image.yml` builds Unire's sandbox image
 with these add-ons and runs their checks from the unire repo
-(`experiments/hardware-pipeline/ci/test-<id>.sh`).
+(`experiments/hardware-pipeline/ci/test-<id>.sh`). Add-ons that build no image
+(`web-search`) get a `validate` job instead, which loads them the way Unire does.
 
 ## Safety
 
@@ -80,3 +87,8 @@ you trust.
 - `office` - Office documents: openpyxl, python-docx, python-pptx, reportlab,
   pandas and headless LibreOffice, plus `unire-office` (convert, recalculate,
   preview). Adds about 700 MB.
+- `web-search` - Web search for agents: `unire search` and `unire fetch`, answered
+  by Unire. Runs a small SearXNG container (about 400 MB to download) while its
+  `mode` setting is `builtin`, or nothing in `external` mode. Needs a Unire with
+  add-on services and web search (unire PRs #116 and #117); the search providers
+  and keys are set in Unire's web search settings, not here.
