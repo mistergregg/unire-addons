@@ -24,6 +24,6 @@ Both are answered by Unire while you run, so a call can take several seconds. Se
 ## Limits
 
 - A page that only shows its content after JavaScript runs may come back thin or empty. Try another source for the same fact.
-- Pages on a private network (home addresses such as 192.168.x.x, localhost) are refused.
+- Pages on a private network (home addresses such as 192.168.x.x, localhost) are refused unless the owner has listed them in the add-on's settings. Tell the owner if you need one.
 - Only text and HTML pages are read. Pictures and files such as PDFs usually cannot be.
 - If a call says web search is not set up, or that nothing answered, tell the owner what you could not look up and carry on without it. Do not make up an answer.

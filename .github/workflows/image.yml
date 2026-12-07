@@ -2,7 +2,8 @@ name: Add-on images
 
 # Builds Unire's sandbox image with each add-on, alone and together, the way
 # Unire builds it (its package addons), and runs each add-on's checks in it.
-# The sandbox image, the build tool and the checks come from mistergregg/unire.
+# The sandbox image and the build tool come from mistergregg/unire (the generic
+# add-on mechanism); the checks are this repo's own: ci/<id>/test.sh.
 on:
   workflow_dispatch:
   push:
@@ -43,7 +44,7 @@ jobs:
       - name: Check each add-on's tools
         run: |
           for a in ${{ matrix.addons }}; do
-            docker run --rm -v "$PWD":/workspace -w /workspace unire-addons:test sh "experiments/hardware-pipeline/ci/test-$a.sh"
+            docker run --rm -v "$PWD/unire-addons":/workspace -w /workspace unire-addons:test sh "ci/$a/test.sh"
           done
 
   # Add-ons without an install.sh (skills, and add-ons that only run services)
@@ -72,3 +73,9 @@ jobs:
 
       - name: Load the add-on the way Unire does
         run: go run ./addons/cmd/addon-context unire-addons ${{ matrix.addons }} > /dev/null
+
+      # An add-on that runs its own code in a service keeps its tests next to it.
+      - name: Test the add-on's service
+        if: matrix.addons == 'web-search'
+        working-directory: unire-addons/web-search/services
+        run: python3 -W error::ResourceWarning -m unittest -v
