@@ -1,14 +1,131 @@
 {
   "name": "Web search",
-  "summary": "Lets agents search the web and read pages with unire search and unire fetch, including agents on local models that have no search of their own. Runs a small SearXNG search engine next to Unire, or uses your own servers.",
+  "summary": "Lets agents search the web and read pages with unire search and unire fetch, including agents on local models that have no search of their own. Everything runs in this add-on: a small engine (and, if you choose, a SearXNG container) that uses your own servers or Google or Ollama, in the order you set.",
   "settings": [
     {
       "key": "mode",
       "label": "Search engine",
       "type": "select",
-      "options": ["builtin", "external"],
+      "options": [
+        "builtin",
+        "external"
+      ],
+      "labels": {
+        "builtin": "Built-in: run SearXNG next to Unire",
+        "external": "External: run nothing, use the sources below"
+      },
       "default": "builtin",
-      "help": "builtin runs SearXNG next to Unire (about 400 MB to download, then about 90 MB of memory). external runs nothing: search uses the providers you set up yourself (your own SearXNG, Google Programmable Search, Ollama hosted search)."
+      "help": "Built-in starts a small SearXNG container (about 400 MB to download, then about 90 MB of memory). External starts none: only your own servers and the hosted services below are used."
+    },
+    {
+      "key": "search-order",
+      "label": "Search sources",
+      "type": "order",
+      "options": [
+        "builtin",
+        "searxng",
+        "google",
+        "ollama"
+      ],
+      "labels": {
+        "builtin": "SearXNG (built-in)",
+        "searxng": "SearXNG (your server)",
+        "google": "Google Programmable Search",
+        "ollama": "Ollama hosted search"
+      },
+      "default": "builtin,searxng,google,ollama",
+      "help": "Tried from the top. One that is off, not set up, fails or finds nothing is skipped and the next is tried."
+    },
+    {
+      "key": "searxng-url",
+      "label": "Your SearXNG address",
+      "type": "url",
+      "help": "For example http://192.168.1.5:8080. It must allow JSON output: json under search.formats in its settings.yml."
+    },
+    {
+      "key": "google-key",
+      "label": "Google API key",
+      "type": "secret",
+      "help": "For Google Programmable Search (Custom Search JSON API)."
+    },
+    {
+      "key": "google-cx",
+      "label": "Google search engine id",
+      "type": "text",
+      "help": "The engine id (cx) of your Programmable Search Engine."
+    },
+    {
+      "key": "ollama-key",
+      "label": "ollama.com API key",
+      "type": "secret",
+      "help": "For Ollama's hosted search. Create one at ollama.com/settings/keys."
+    },
+    {
+      "key": "fetch-order",
+      "label": "Page readers",
+      "type": "order",
+      "options": [
+        "jina",
+        "builtin"
+      ],
+      "labels": {
+        "jina": "Jina reader (your server)",
+        "builtin": "Built-in reader"
+      },
+      "default": "jina,builtin",
+      "help": "Tried from the top. The built-in reader downloads the page and takes out the readable text; a page that only shows its content after JavaScript runs may come back thin, which a Jina reader handles."
+    },
+    {
+      "key": "jina-url",
+      "label": "Your Jina reader address",
+      "type": "url",
+      "help": "For example http://192.168.1.5:3000."
+    },
+    {
+      "key": "jina-key",
+      "label": "Jina API key",
+      "type": "secret",
+      "help": "Only for a reader that asks for one."
+    },
+    {
+      "key": "count",
+      "label": "Results per search",
+      "type": "number",
+      "default": "5",
+      "help": "1 to 10."
+    },
+    {
+      "key": "safe-search",
+      "label": "Safe search",
+      "type": "bool",
+      "default": "true",
+      "help": "Ask the search engine to filter adult results."
+    },
+    {
+      "key": "language",
+      "label": "Language",
+      "type": "text",
+      "help": "Optional, such as en or de."
+    },
+    {
+      "key": "timeout",
+      "label": "Wait per source (seconds)",
+      "type": "number",
+      "default": "15",
+      "help": "3 to 60."
+    },
+    {
+      "key": "max-chars",
+      "label": "Longest page text (characters)",
+      "type": "number",
+      "default": "20000",
+      "help": "A longer page is cut and says so. 500 to 100000."
+    },
+    {
+      "key": "allowed-addresses",
+      "label": "Private addresses pages may be read from",
+      "type": "text",
+      "help": "Pages on your private network are refused. List what may be read, separated by commas: a host name, an address or a range, optionally with a port, such as nas.local, 192.168.0.50:8080, 192.168.0.0/24. Loopback and cloud metadata addresses are never allowed."
     }
   ],
   "services": [
@@ -17,9 +134,61 @@
       "image": "searxng/searxng:latest",
       "port": 8080,
       "memory": "512m",
-      "files": {"/etc/searxng/settings.yml": "services/searxng.yml"},
+      "files": {
+        "/etc/searxng/settings.yml": "services/searxng.yml"
+      },
       "health": "/healthz",
-      "when": {"setting": "mode", "equals": "builtin"}
+      "when": {
+        "setting": "mode",
+        "equals": "builtin"
+      }
+    },
+    {
+      "name": "engine",
+      "image": "python:3.12-slim",
+      "port": 8000,
+      "memory": "256m",
+      "command": [
+        "python",
+        "-u",
+        "/srv/server.py"
+      ],
+      "env": {
+        "MODE": "${mode}",
+        "SEARCH_ORDER": "${search-order}",
+        "FETCH_ORDER": "${fetch-order}",
+        "BUILTIN_SEARXNG_URL": "${service_search}",
+        "SEARXNG_URL": "${searxng-url}",
+        "GOOGLE_KEY": "${google-key}",
+        "GOOGLE_CX": "${google-cx}",
+        "OLLAMA_KEY": "${ollama-key}",
+        "JINA_URL": "${jina-url}",
+        "JINA_KEY": "${jina-key}",
+        "COUNT": "${count}",
+        "SAFE_SEARCH": "${safe-search}",
+        "LANGUAGE": "${language}",
+        "TIMEOUT": "${timeout}",
+        "MAX_CHARS": "${max-chars}",
+        "ALLOWED_ADDRESSES": "${allowed-addresses}"
+      },
+      "files": {
+        "/srv/server.py": "services/server.py"
+      },
+      "health": "/healthz"
+    }
+  ],
+  "tools": [
+    {
+      "name": "search",
+      "usage": "unire search \"<query>\" - search the web and get the top results (title, address, a short snippet). Use it for current facts, specifications and documentation that you cannot get from the repo or know for sure. Then read the best result with unire fetch.",
+      "service": "engine",
+      "path": "/search"
+    },
+    {
+      "name": "fetch",
+      "usage": "unire fetch <address> - read a web page (an http:// or https:// address) as text. Long pages are cut, and a page that is only filled in by JavaScript may come back empty. Pages on a private network are refused.",
+      "service": "engine",
+      "path": "/fetch"
     }
   ]
 }

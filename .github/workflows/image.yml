@@ -72,3 +72,9 @@ jobs:
 
       - name: Load the add-on the way Unire does
         run: go run ./addons/cmd/addon-context unire-addons ${{ matrix.addons }} > /dev/null
+
+      # An add-on that runs its own code in a service keeps its tests next to it.
+      - name: Test the add-on's service
+        if: matrix.addons == 'web-search'
+        working-directory: unire-addons/web-search/services
+        run: python3 -W error::ResourceWarning -m unittest -v
