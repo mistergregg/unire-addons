@@ -16,7 +16,7 @@ When to use: the owner wants a spreadsheet, document, presentation or PDF, or gi
 
 ## How to work
 
-1. Write the file with a script you can rerun (keep it outside the repo, for example in /tmp, unless the owner wants it in the project).
+1. Write the file with a script you can rerun (keep the script outside the repo, for example in /tmp). Save the document itself under /workspace: in the project if the owner wants it there, otherwise next to the repos (for example /workspace/out/report.docx), which is not committed. The owner watches files under /workspace in Unire's side panel as you save them, so save after each section, table or sheet, not only at the end.
 2. Use real formulas (`=SUM(B2:B9)`), not pasted results, when the owner will change the numbers. Then `unire-office recalc`.
 3. Look at the result: `unire-office preview file.xlsx /tmp/preview.png`, open the PNG, fix what looks wrong (cut-off columns, overflowing text, missing headings).
 4. Check for errors in a workbook: load it with `openpyxl.load_workbook(path, data_only=True)` after recalc and make sure no cell holds `#REF!`, `#DIV/0!`, `#NAME?` or `#VALUE!`.
