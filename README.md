@@ -88,6 +88,11 @@ you trust.
 - `office` - Office documents: openpyxl, python-docx, python-pptx, reportlab,
   pandas and headless LibreOffice, plus `unire-office` (convert, recalculate,
   preview). Adds about 700 MB.
+- `java` - Java: Temurin JDKs (8, 11, 17, 21, 25), Maven and Gradle. In its
+  settings you choose which JDKs and build tools to install (only those are put
+  in the image), the default JDK (`JAVA_HOME`, no rebuild), the preferred build
+  tool and an artifact repository to use instead of Maven Central. Each installed
+  JDK also gets `JAVA_HOME_<version>`. Adds about 300 MB per JDK.
 - `web-search` - Web search for agents: `unire search` and `unire fetch`. All of it
   is in the add-on: a small Python engine (`web-search/services/server.py`, tests
   next to it) that tries your sources in the order you set (a SearXNG it runs next

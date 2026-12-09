@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- unire-managed: written by Unire from the Java add-on's settings; delete this line to keep your own edits. -->
+<settings>
+  <mirrors>
+    <mirror>
+      <id>unire-mirror</id>
+      <name>Artifact repository chosen in Unire</name>
+      <url>${mirror-url}</url>
+      <mirrorOf>*</mirrorOf>
+    </mirror>
+  </mirrors>
+</settings>
