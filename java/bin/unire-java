@@ -1,0 +1,22 @@
+#!/bin/sh
+# unire-java list        the installed JDKs and which one is the default
+# unire-java use <ver>   print the commands that switch this shell: eval "$(unire-java use 17)"
+case "${1:-}" in
+  list)
+    for d in /opt/jdk/*; do
+      [ -x "$d/bin/java" ] || continue
+      mark=" "; [ "$d" = "${JAVA_HOME:-}" ] && mark="*"
+      printf '%s %s  %s\n' "$mark" "$(basename "$d")" "$("$d/bin/java" -version 2>&1 | head -1)"
+    done
+    echo "(* = JAVA_HOME now)"
+    ;;
+  use)
+    v=${2:-}; v=${v#jdk}
+    if [ ! -x "/opt/jdk/jdk$v/bin/java" ]; then echo "echo 'JDK $v is not installed: unire-java list' >&2; false"; exit 1; fi
+    echo "export JAVA_HOME=/opt/jdk/jdk$v"
+    ;;
+  *)
+    echo "usage: unire-java list | use <version>" >&2
+    exit 2
+    ;;
+esac

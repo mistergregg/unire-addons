@@ -1,0 +1,12 @@
+// unire-managed: written by Unire from the Java add-on's settings; delete this line to keep your own edits.
+def unireMirror = '${mirror-url}'
+def unireRedirect = { repos ->
+  repos.all { repo ->
+    if (repo instanceof MavenArtifactRepository) { repo.url = unireMirror }
+  }
+}
+settingsEvaluated { settings -> unireRedirect(settings.pluginManagement.repositories) }
+allprojects { project ->
+  unireRedirect(project.buildscript.repositories)
+  unireRedirect(project.repositories)
+}

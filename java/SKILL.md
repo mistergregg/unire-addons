@@ -1,0 +1,28 @@
+---
+name: java
+description: Build, test and run Java projects in the sandbox with a JDK (Temurin 8, 11, 17, 21 or 25, whichever the owner installed), Maven and Gradle, using the owner's artifact repository if they set one. Use when the task involves Java or Kotlin/JVM code, a pom.xml, build.gradle, mvn, gradle, JUnit tests, or choosing a JDK version.
+---
+
+# Java add-on
+
+When to use: the project is Java (or another JVM language) and you need to compile it, run its tests or check your change.
+
+## What is set up
+
+- `JAVA_HOME` is the owner's default JDK. `java`, `javac`, `jar` and the other JDK commands use it, and so do Maven and Gradle. Every installed JDK also has its own variable: `JAVA_HOME_17`, `JAVA_HOME_21` and so on (the variable exists for all versions; only the installed ones have a folder).
+- `unire-java list` shows the installed JDKs and which one is in use. To use another one for a command: `JAVA_HOME=$JAVA_HOME_17 mvn -q test`, or for the shell: `eval "$(unire-java use 17)"`.
+- A JDK that is not installed cannot be added from here. If the project needs one (check `unire-java list` against the project's `maven.compiler.release`, `sourceCompatibility` or `.java-version`), tell the owner to switch it on in Settings, Add-ons, Java, JDKs to install.
+- `UNIRE_JAVA_BUILD_TOOL` is `maven` or `gradle`: what the owner prefers for a project that does not say. A project that has a `pom.xml` or `build.gradle(.kts)` uses its own tool, and its `./mvnw` or `./gradlew` wrapper when it has one (prefer the wrapper: it pins the version the project expects).
+- If the owner set an artifact repository, Maven (`~/.m2/settings.xml`) and Gradle (`~/.gradle/init.d/unire-mirror.gradle`) already use it for everything they download. Do not add other repositories or change those files. If a download fails with a connection or "not found" error, say so: the repository may need to be allowed in Unire's network settings, or may lack that artifact.
+
+## How to work
+
+1. Look for `./mvnw`, `./gradlew`, `pom.xml`, `build.gradle` or `build.gradle.kts` to see which tool the project uses.
+2. Compile and test with the project's own command, quietly first: `mvn -q test`, `./gradlew test --console=plain`. On a failure read the report (`target/surefire-reports/`, `build/reports/tests/`), not just the console tail.
+3. Run one test class while you iterate: `mvn -q -Dtest=FooTest test`, `./gradlew test --tests FooTest`.
+4. Before you finish, run the full build the project's CI runs (usually `mvn -q verify` or `./gradlew check`).
+
+## Limits
+
+- The first build in a chat downloads dependencies (slow); later ones in the same chat are faster. The Maven and Gradle caches are in the home folder.
+- There is no login for the artifact repository in the sandbox. A repository that needs one cannot be used from here.

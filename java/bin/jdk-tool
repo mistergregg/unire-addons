@@ -1,0 +1,17 @@
+#!/bin/sh
+# java, javac and the other JDK commands are links to this: run the one of the
+# same name from $JAVA_HOME, or from the first installed JDK when it is not set.
+name=$(basename "$0")
+home=${JAVA_HOME:-}
+if [ -z "$home" ] || [ ! -x "$home/bin/$name" ]; then
+  for d in /opt/jdk/*; do
+    if [ -x "$d/bin/$name" ]; then home=$d; break; fi
+  done
+fi
+if [ -z "$home" ] || [ ! -x "$home/bin/$name" ]; then
+  echo "$name: no JDK is installed (see unire-java list)" >&2
+  exit 127
+fi
+JAVA_HOME=$home
+export JAVA_HOME
+exec "$home/bin/$name" "$@"
