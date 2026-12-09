@@ -9,7 +9,7 @@ When to use: the owner wants a spreadsheet, document, presentation or PDF, or gi
 
 ## Tools
 
-- Python (`/opt/office`, already first on PATH): `openpyxl` (xlsx: cells, formulas, styles, charts), `python-docx` (docx), `python-pptx` (pptx), `reportlab` (PDF from scratch), `pandas` (tables, CSV), `pypdf` and `pdfplumber` (read, merge, split PDFs).
+- Python libraries (`office-python`, or `/opt/office/bin/python`; also plain `python3` when no other Python add-on is on; if there is one, `python3` is that add-on's Python, which does not have these libraries, so use `office-python`): `openpyxl` (xlsx: cells, formulas, styles, charts), `python-docx` (docx), `python-pptx` (pptx), `reportlab` (PDF from scratch), `pandas` (tables, CSV), `pypdf` and `pdfplumber` (read, merge, split PDFs).
 - `unire-office convert <file> <pdf|docx|xlsx|pptx|odt|ods|odp|csv> [outdir]` - convert with headless LibreOffice.
 - `unire-office recalc <file.xlsx>` - recalculate formulas in place. openpyxl writes formulas without results, so run this before you read values back or share the file; otherwise some viewers show empty cells.
 - `unire-office preview <file> <out.png>` - first page as a picture.

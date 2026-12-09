@@ -45,7 +45,7 @@
         "py313": "Python 3.13"
       },
       "default": "py312",
-      "help": "What python and python3 run, and what uv uses to make a venv. It must be one that is switched on above. Applies to the next chat, no rebuild."
+      "help": "What python and python3 run (UNIRE_PYTHON). For a venv give it to uv: uv venv --python \"$UNIRE_PYTHON\". It must be one that is switched on above. Applies to the next chat, no rebuild."
     },
     {
       "key": "tools",
@@ -118,7 +118,6 @@
   "sandbox": {
     "env": {
       "UNIRE_PYTHON": "/opt/py/${default-python}/bin/python3",
-      "UV_PYTHON": "/opt/py/${default-python}/bin/python3",
       "UV_PYTHON_DOWNLOADS": "never",
       "PYTHON_39": "/opt/py/py39/bin/python3",
       "PYTHON_310": "/opt/py/py310/bin/python3",

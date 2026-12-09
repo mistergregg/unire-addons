@@ -1,17 +1,18 @@
 #!/bin/sh
-# The Java language server, for unire-lsp. Speaks the language server protocol on
+# The Java language server (1.60.0), for unire-lsp. Speaks the language server protocol on
 # stdin/stdout, so nothing else may be printed on stdout. It runs on the newest
-# installed JDK of 17 or more, whatever JAVA_HOME is (it still analyses code for the
+# installed JDK of 21 or more, whatever JAVA_HOME is (it still analyses code for the
 # project's own Java version). Its project data is kept per folder in ~/.cache/jdtls.
 set -e
 java=""
-for v in 25 21 17; do
+for v in 25 21; do
   if [ -x "/opt/jdk/jdk$v/bin/java" ]; then java="/opt/jdk/jdk$v/bin/java"; break; fi
 done
-if [ -z "$java" ]; then echo "jdtls: it needs Java 17, 21 or 25 (switch one on in the Java add-on's settings)" >&2; exit 1; fi
+if [ -z "$java" ]; then echo "jdtls: it needs Java 21 or 25 (switch one on in the Java add-on's settings)" >&2; exit 1; fi
 case "$(uname -m)" in aarch64|arm64) cfg=config_linux_arm ;; *) cfg=config_linux ;; esac
 cache="${UNIRE_JDTLS_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/jdtls}"
-data="$cache/data-$(pwd | cksum | cut -d' ' -f1)"
+ver=1.60.0 # the version install.sh puts in /opt/jdtls: its folders in the cache are named by it, so a new version starts clean
+data="$cache/data-$ver-$(pwd | cksum | cut -d' ' -f1)"
 mkdir -p "$data"
 # Every chat has the same folder names, so two chats at once would share this data folder and jdtls
 # refuses that. The one that gets the lock keeps it (until it ends); the other works in a temporary one.
@@ -20,10 +21,11 @@ if command -v flock >/dev/null 2>&1; then
   if ! flock -n 9; then data=$(mktemp -d); fi
 fi
 # The configuration folder is written to, so it is a copy in the cache.
-if [ ! -d "$cache/$cfg" ]; then mkdir -p "$cache"; cp -R "/opt/jdtls/$cfg" "$cache/$cfg"; fi
+conf="$cache/$cfg-$ver"
+if [ ! -d "$conf" ]; then mkdir -p "$cache"; cp -R "/opt/jdtls/$cfg" "$conf"; fi
 exec "$java" \
   -Declipse.application=org.eclipse.jdt.ls.core.id1 -Dosgi.bundles.defaultStartLevel=4 \
   -Declipse.product=org.eclipse.jdt.ls.core.product -Dlog.level=NONE -Xmx1G \
   --add-modules=ALL-SYSTEM --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED \
   -jar "$(ls /opt/jdtls/plugins/org.eclipse.equinox.launcher_*.jar | head -1)" \
-  -configuration "$cache/$cfg" -data "$data" "$@"
+  -configuration "$conf" -data "$data" "$@"

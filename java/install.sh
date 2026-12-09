@@ -89,19 +89,22 @@ if [ -n "$(echo "$quality" | tr ',' '\n' | grep -v '^!' | grep .)" ]; then
   fi
 fi
 
-# The language server (unire-lsp uses it for .java files). It runs on Java 17 or newer.
+# The language server (unire-lsp uses it for .java files). Pinned: the newest snapshot moves to
+# Java 25 without notice, and 1.60.0 is the last release that runs on Java 21. It needs Java 21
+# or newer to be installed (bin/jdtls picks the newest).
 if [ "$jdtls" = true ]; then
-  have17=false
-  for v in 17 21 25; do if [ -x "/opt/jdk/jdk$v/bin/java" ]; then have17=true; fi; done
-  if $have17; then
+  have21=false
+  for v in 21 25; do if [ -x "/opt/jdk/jdk$v/bin/java" ]; then have21=true; fi; done
+  if $have21; then
     mkdir -p /opt/jdtls
-    curl -fsSL "https://download.eclipse.org/jdtls/snapshots/jdt-language-server-latest.tar.gz" -o /tmp/jdtls.tgz
+    fetch "https://download.eclipse.org/jdtls/milestones/1.60.0/jdt-language-server-1.60.0-202606262232.tar.gz" \
+      e94c303d8198f977930803582738771fd18c52c5492878410bf222b1aa81ef1d /tmp/jdtls.tgz
     tar -xzf /tmp/jdtls.tgz -C /opt/jdtls
     rm -f /tmp/jdtls.tgz
     ls /opt/jdtls/plugins/org.eclipse.equinox.launcher_*.jar >/dev/null
     ln -sf "$here/bin/jdtls" /usr/local/bin/jdtls
   else
-    echo "jdtls skipped: it needs Java 17, 21 or 25 to be installed" >&2
+    echo "jdtls skipped: it needs Java 21 or 25 to be installed" >&2
   fi
 fi
 

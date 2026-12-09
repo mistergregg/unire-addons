@@ -13,7 +13,7 @@ case "${1:-}" in
   use)
     v=${2:-}; v=$(echo "$v" | tr -d '.'); v=${v#py}
     if [ ! -x "/opt/py/py$v/bin/python3" ]; then echo "echo 'Python $2 is not installed: unire-python list' >&2; false"; exit 1; fi
-    echo "export UNIRE_PYTHON=/opt/py/py$v/bin/python3 UV_PYTHON=/opt/py/py$v/bin/python3"
+    echo "export UNIRE_PYTHON=/opt/py/py$v/bin/python3"
     ;;
   *)
     echo "usage: unire-python list | use <version>" >&2
