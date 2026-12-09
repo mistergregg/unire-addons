@@ -29,6 +29,10 @@ install -m 755 /tmp/uv/uv /tmp/uv/uvx /usr/local/bin/
 rm -rf /tmp/uv /tmp/uv.tgz /tmp/uv.sha
 uv --version
 
+# The sandbox image keeps caches in /tmp/cache (XDG_CACHE_HOME) for the user the agent
+# runs as. This script runs as root, so uv must not make its cache there: the folder
+# would belong to root and every uv call by that user would fail. Use a throwaway one.
+export UV_CACHE_DIR=/tmp/uv-build-cache
 export UV_PYTHON_INSTALL_DIR=/opt/python UV_PYTHON_DOWNLOADS=automatic
 mkdir -p /opt/py
 first=""
@@ -57,4 +61,5 @@ chmod 755 "$here"/bin/*
 for t in python python3; do ln -sf "$here/bin/py-tool" "/usr/local/bin/$t"; done
 for t in pip pip3; do ln -sf "$here/bin/py-pip" "/usr/local/bin/$t"; done
 ln -sf "$here/bin/unire-python" /usr/local/bin/unire-python
+rm -rf /tmp/uv-build-cache /tmp/cache/uv
 chmod -R a+rX /opt/python /opt/py /opt/uv-tools
