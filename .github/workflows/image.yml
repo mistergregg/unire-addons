@@ -3,7 +3,8 @@ name: Add-on images
 # Builds Unire's sandbox image with each add-on, alone and together, the way
 # Unire builds it (its package addons), and runs each add-on's checks in it.
 # The sandbox image and the build tool come from mistergregg/unire (the generic
-# add-on mechanism); the checks are this repo's own: ci/<id>/test.sh.
+# add-on mechanism; from the Unire branch of the same name if there is one, else
+# main); the checks are this repo's own: ci/<id>/test.sh.
 on:
   workflow_dispatch:
   push:
@@ -23,9 +24,24 @@ jobs:
         addons: ["3d-print", "cad", "office", "java", "python", "test-report", "3d-print cad"]
     name: build-and-verify (${{ matrix.addons }})
     steps:
+      # A change here that needs a change in Unire (a new add-on feature) is made on a branch of
+      # the same name in both repos: build with that branch of Unire when it exists, else main.
+      - name: Pick the Unire branch to build with
+        id: unire
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          ref=""
+          if [ -n "$HEAD_REF" ] && git ls-remote --exit-code --heads https://github.com/mistergregg/unire.git "refs/heads/$HEAD_REF" >/dev/null 2>&1; then
+            ref="$HEAD_REF"
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "Building with Unire branch: ${ref:-the default branch}"
+
       - uses: actions/checkout@v7
         with:
           repository: mistergregg/unire
+          ref: ${{ steps.unire.outputs.ref }}
 
       - uses: actions/checkout@v7
         with:
@@ -39,7 +55,10 @@ jobs:
         run: docker build -t unire-sandbox:latest docker/sandbox
 
       - name: Build the image with the add-ons
-        run: go run ./addons/cmd/addon-context unire-addons ${{ matrix.addons }} | docker build --build-arg BASE=unire-sandbox:latest -t unire-addons:test -
+        # pipefail: if addon-context fails (it says why), do not hand docker an empty context.
+        run: |
+          set -o pipefail
+          go run ./addons/cmd/addon-context unire-addons ${{ matrix.addons }} | docker build --build-arg BASE=unire-sandbox:latest -t unire-addons:test -
 
       - name: Check each add-on's tools
         run: |
@@ -59,9 +78,24 @@ jobs:
         addons: ["web-search"]
     name: validate (${{ matrix.addons }})
     steps:
+      # A change here that needs a change in Unire (a new add-on feature) is made on a branch of
+      # the same name in both repos: build with that branch of Unire when it exists, else main.
+      - name: Pick the Unire branch to build with
+        id: unire
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          ref=""
+          if [ -n "$HEAD_REF" ] && git ls-remote --exit-code --heads https://github.com/mistergregg/unire.git "refs/heads/$HEAD_REF" >/dev/null 2>&1; then
+            ref="$HEAD_REF"
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "Building with Unire branch: ${ref:-the default branch}"
+
       - uses: actions/checkout@v7
         with:
           repository: mistergregg/unire
+          ref: ${{ steps.unire.outputs.ref }}
 
       - uses: actions/checkout@v7
         with:
