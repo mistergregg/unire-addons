@@ -6,7 +6,7 @@ case "${1:-}" in
     for d in /opt/jdk/*; do
       [ -x "$d/bin/java" ] || continue
       mark=" "; [ "$d" = "${JAVA_HOME:-}" ] && mark="*"
-      printf '%s %s  %s\n' "$mark" "$(basename "$d")" "$("$d/bin/java" -version 2>&1 | head -1)"
+      printf '%s %s  %s\n' "$mark" "$(basename "$d")" "$("$d/bin/java" -version 2>&1 | grep -v "^Picked up" | head -1)"
     done
     echo "(* = JAVA_HOME now)"
     ;;

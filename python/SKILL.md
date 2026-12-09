@@ -9,9 +9,9 @@ When to use: the project is Python and you need to run it, install its dependenc
 
 ## What is set up
 
-- `python` and `python3` run the owner's default Python (`UNIRE_PYTHON`). Every installed version also has its own variable: `PYTHON_39`, `PYTHON_310`, `PYTHON_311`, `PYTHON_312`, `PYTHON_313` (they exist for all versions; only the installed ones have a file). `unire-python list` shows what is installed. For another version in one command: `$PYTHON_311 script.py`, or `uv venv --python 3.11`.
+- `python` and `python3` run the owner's default Python (`UNIRE_PYTHON`). Every installed version also has its own variable: `PYTHON_39`, `PYTHON_310`, `PYTHON_311`, `PYTHON_312`, `PYTHON_313` (they exist for all versions; only the installed ones have a file). `unire-python list` shows what is installed. For another version in one command: `$PYTHON_311 script.py`, or make the venv with it: `uv venv --python 3.11`.
 - A version that is not installed cannot be added from here. If the project needs one (see `requires-python` in `pyproject.toml`, `.python-version`, `tox.ini`), tell the owner to switch it on in Settings, Add-ons, Python, Python versions to install.
-- `uv` makes venvs and installs packages quickly: `uv venv`, then `uv pip install -r requirements.txt` or `uv pip install -e ".[dev]"`; or `uv sync` for a project with a `uv.lock`. `uv` uses the default Python and never downloads another one. `pip` also works (`python -m pip`).
+- `uv` makes venvs and installs packages quickly: `uv venv --python "$UNIRE_PYTHON"` (the owner's default; leave `--python` out only if the project pins a version), then `uv pip install -r requirements.txt` or `uv pip install -e ".[dev]"`; or `uv sync` for a project with a `uv.lock`. `uv` never downloads another Python. Do not set `UV_PYTHON`: it makes `uv pip install` ignore the project's `.venv`. `pip` also works (`python -m pip`).
 - Installed tools (each only if the owner kept it on; `command -v <tool>` tells): `ruff` (`ruff check .`, `ruff format --check .`), `pytest` (with pytest-cov), `mypy`, `pyright`, `bandit -r src` (security checks), `coverage` (`coverage report`, `coverage xml`), `tox`, `nox`, `poetry`. They run from their own environments, so for a project's tests install pytest and the project into the project's venv (`uv pip install pytest -e .`) and run `.venv/bin/python -m pytest`; a pytest that cannot import the project's packages is the usual sign you used the global one.
 - `unire-lsp refs|def|symbols file.py:<line> <name>` finds uses, definitions and the symbols of a file with pyright. Point pyright at the venv with a `pyrightconfig.json` (`{"venvPath": ".", "venv": ".venv"}`) or imports of installed packages show up as unresolved.
 - If the owner set a package index, pip and uv already use it (`~/.config/pip/pip.conf`, `~/.config/uv/uv.toml`). Do not add `--index-url` or `--extra-index-url` or change those files. If a download fails, say so: the index may need to be allowed in Unire's network settings, or may lack the package.
@@ -20,7 +20,7 @@ When to use: the project is Python and you need to run it, install its dependenc
 ## How to work
 
 1. Look at `pyproject.toml`, `requirements*.txt`, `uv.lock`, `poetry.lock`, `tox.ini` and the CI config to see how the project is installed and tested, and use that.
-2. Make a venv in the project (`uv venv`, keep `.venv` out of commits: check `.gitignore`), install the dependencies, and run the tests with `.venv/bin/python -m pytest -q`.
+2. Make a venv in the project (`uv venv --python "$UNIRE_PYTHON"`, keep `.venv` out of commits: check `.gitignore`), install the dependencies, and run the tests with `.venv/bin/python -m pytest -q`.
 3. While you iterate run one test: `-k name` or `path/to/test_file.py::test_name`.
 4. If the owner has the `test-report` add-on, run pytest with `--junitxml=junit.xml --cov --cov-report=xml` and then `unire-report`: it shows them the results and coverage in the side panel.
 5. Before you finish, run what the project's CI runs (usually `ruff check`, `ruff format --check`, a type check, `pytest`), in the project's venv.
