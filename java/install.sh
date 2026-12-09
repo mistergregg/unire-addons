@@ -6,6 +6,7 @@ set -eu
 here=/opt/unire-addons/java
 jdks=${UNIRE_JDKS:-jdk21}
 tools=${UNIRE_TOOLS:-maven,gradle}
+jdtls=${UNIRE_JDTLS:-true}
 MAVEN_VERSION=3.9.9
 GRADLE_VERSION=8.12.1
 
@@ -52,9 +53,25 @@ if on "$tools" gradle; then
   rm -f /tmp/g.zip /tmp/g.sha
 fi
 
+# The language server (unire-lsp uses it for .java files). It runs on Java 17 or newer.
+if [ "$jdtls" = true ]; then
+  have17=false
+  for v in 17 21 25; do if [ -x "/opt/jdk/jdk$v/bin/java" ]; then have17=true; fi; done
+  if $have17; then
+    mkdir -p /opt/jdtls
+    curl -fsSL "https://download.eclipse.org/jdtls/snapshots/jdt-language-server-latest.tar.gz" -o /tmp/jdtls.tgz
+    tar -xzf /tmp/jdtls.tgz -C /opt/jdtls
+    rm -f /tmp/jdtls.tgz
+    ls /opt/jdtls/plugins/org.eclipse.equinox.launcher_*.jar >/dev/null
+    ln -sf "$here/bin/jdtls" /usr/local/bin/jdtls
+  else
+    echo "jdtls skipped: it needs Java 17, 21 or 25 to be installed" >&2
+  fi
+fi
+
 # java, javac and the rest run from $JAVA_HOME, so the default JDK is a setting
 # that needs no rebuild (the sandbox gets JAVA_HOME from Unire).
 chmod 755 "$here"/bin/*
 for t in java javac jar javadoc jshell jlink jcmd keytool; do ln -sf "$here/bin/jdk-tool" "/usr/local/bin/$t"; done
 ln -sf "$here/bin/unire-java" /usr/local/bin/unire-java
-chown -R node:node /opt/jdk /opt/maven /opt/gradle 2>/dev/null || true
+chown -R node:node /opt/jdk /opt/maven /opt/gradle /opt/jdtls 2>/dev/null || true

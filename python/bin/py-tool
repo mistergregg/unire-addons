@@ -1,0 +1,15 @@
+#!/bin/sh
+# python and python3 are links to this: run the default Python (UNIRE_PYTHON, set by
+# the add-on's settings), or the first installed one when it is not set.
+py=${UNIRE_PYTHON:-}
+if [ -z "$py" ] || [ ! -x "$py" ]; then
+  py=""
+  for d in /opt/py/py*; do
+    if [ -x "$d/bin/python3" ]; then py="$d/bin/python3"; break; fi
+  done
+fi
+if [ -z "$py" ]; then
+  echo "python: no Python is installed (see unire-python list)" >&2
+  exit 127
+fi
+exec "$py" "$@"

@@ -2,7 +2,11 @@
 def unireMirror = '${mirror-url}'
 def unireRedirect = { repos ->
   repos.all { repo ->
-    if (repo instanceof MavenArtifactRepository) { repo.url = unireMirror }
+    if (repo instanceof MavenArtifactRepository) {
+      repo.url = unireMirror
+      // Unire's gateway for a repository with a login is plain http:// inside the sandbox network.
+      if (unireMirror.startsWith('http:')) { try { repo.allowInsecureProtocol = true } catch (MissingPropertyException e) { } }
+    }
   }
 }
 settingsEvaluated { settings -> unireRedirect(settings.pluginManagement.repositories) }

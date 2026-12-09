@@ -13,4 +13,7 @@ javac -d "$d/out" "$d/src/Hello.java"
 test "$(java -cp "$d/out" Hello)" = "hello 21"
 mvn -v | grep -q "Apache Maven"
 gradle --version | grep -q Gradle
+command -v jdtls >/dev/null
+sh -n /opt/unire-addons/java/bin/jdtls
+ls /opt/jdtls/plugins/org.eclipse.equinox.launcher_*.jar >/dev/null
 echo "java add-on: all checks passed"

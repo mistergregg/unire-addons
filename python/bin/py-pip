@@ -1,0 +1,3 @@
+#!/bin/sh
+# pip and pip3: pip of the default Python (see py-tool). Inside an activated venv, its own pip is first on PATH.
+exec /usr/local/bin/python3 -m pip "$@"
