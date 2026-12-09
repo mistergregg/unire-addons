@@ -1,0 +1,331 @@
+#!/usr/bin/env python3
+"""unire-report: gather test results and coverage into one report the side panel shows.
+
+  unire-report [-o FILE] [PATH ...]
+
+PATH is a report file or a folder to search (default: the current folder). It reads
+JUnit XML (Maven surefire/failsafe, Gradle, pytest --junitxml, Go gotestsum, Jest
+jest-junit, ...), coverage as Cobertura XML (coverage.py `coverage xml`, Istanbul,
+gocover-cobertura, ...), JaCoCo XML, and lcov (.info). The report is written as JSON
+(default /workspace/unire-report.json when under /workspace, else ./unire-report.json);
+the panel shows it and updates when you run this again. Standard library only.
+"""
+import json
+import os
+import re
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+VERSION = 1
+MAX_XML = 60 << 20          # bytes: bigger files are skipped
+MAX_CANDIDATES = 3000       # files sniffed in a folder search
+MAX_PASSED = 3000           # passed test cases listed (counts are always complete)
+MAX_FILES = 3000            # source files listed for coverage
+MAX_TEXT = 4000             # characters kept of a failure's detail
+SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".tox", ".gradle", ".idea", ".mypy_cache", ".pytest_cache", ".ruff_cache"}
+
+
+def local(tag):
+    return tag.rsplit("}", 1)[-1] if isinstance(tag, str) else ""
+
+
+def clip(text, n=MAX_TEXT):
+    text = (text or "").strip()
+    return text if len(text) <= n else text[:n] + "\n... (cut)"
+
+
+def num(value, default=0.0):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def ranges(numbers):
+    """12,13,14,20 -> '12-14, 20'"""
+    out, nums = [], sorted(set(numbers))
+    i = 0
+    while i < len(nums):
+        j = i
+        while j + 1 < len(nums) and nums[j + 1] == nums[j] + 1:
+            j += 1
+        out.append(str(nums[i]) if i == j else "%d-%d" % (nums[i], nums[j]))
+        i = j + 1
+    return ", ".join(out)
+
+
+# ---- finding report files ----
+
+def sniff(path):
+    """'junit', 'cobertura', 'jacoco', 'lcov' or None, from the start of the file."""
+    try:
+        if os.path.getsize(path) > MAX_XML or os.path.getsize(path) == 0:
+            return None
+        with open(path, "rb") as f:
+            head = f.read(4096).decode("utf-8", "replace")
+    except OSError:
+        return None
+    if path.endswith(".info") or head.startswith("TN:") or head.startswith("SF:"):
+        return "lcov" if re.search(r"^SF:", head, re.M) else None
+    if not path.lower().endswith(".xml"):
+        return None
+    m = re.search(r"<(?![?!])([A-Za-z_][\w.:-]*)", head)
+    if not m:
+        return None
+    root = m.group(1).rsplit(":", 1)[-1]
+    if root in ("testsuites", "testsuite"):
+        return "junit"
+    if root == "coverage":
+        return "cobertura"
+    if root == "report" and ("JACOCO" in head.upper() or "<sessioninfo" in head or "<counter" in head or "<package" in head):
+        return "jacoco"
+    return None
+
+
+def find_reports(paths):
+    found, seen, sniffed = [], set(), 0
+    for p in paths:
+        if os.path.isfile(p):
+            kind = sniff(p)
+            real = os.path.realpath(p)
+            if kind and real not in seen:
+                seen.add(real)
+                found.append((p, kind))
+            elif not kind:
+                print("unire-report: %s is not a JUnit, Cobertura, JaCoCo or lcov report" % p, file=sys.stderr)
+            continue
+        for root, dirs, files in os.walk(p):
+            dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not d.startswith(".git"))
+            for name in sorted(files):
+                low = name.lower()
+                if not (low.endswith(".xml") or low.endswith(".info")):
+                    continue
+                if low in ("pom.xml", "settings.xml", "web.xml", "build.xml", "package.xml") or low.startswith("."):
+                    continue
+                sniffed += 1
+                if sniffed > MAX_CANDIDATES:
+                    break
+                full = os.path.join(root, name)
+                real = os.path.realpath(full)
+                if real in seen:
+                    continue
+                kind = sniff(full)
+                if kind:
+                    seen.add(real)
+                    found.append((full, kind))
+    return found
+
+
+# ---- JUnit ----
+
+def parse_junit(path, cases):
+    tree = ET.parse(path)
+
+    def walk(el, suite):
+        tag = local(el.tag)
+        if tag == "testsuite":
+            suite = el.get("name") or suite
+        if tag == "testcase":
+            cls = el.get("classname") or suite or ""
+            status, message, detail = "passed", "", ""
+            for child in el:
+                t = local(child.tag)
+                if t in ("failure", "error", "skipped") and status == "passed":
+                    status = {"failure": "failed", "error": "error", "skipped": "skipped"}[t]
+                    message = child.get("message") or child.get("type") or ""
+                    detail = child.text or ""
+            cases.append({"suite": cls, "name": el.get("name") or "(unnamed)", "status": status,
+                          "time": round(num(el.get("time")), 3), "message": clip(message, 600), "detail": clip(detail)})
+            return
+        for child in el:
+            walk(child, suite)
+
+    walk(tree.getroot(), "")
+
+
+# ---- coverage ----
+
+def cov_file(files, name, lines, branches, missing_lines, source):
+    """lines/branches are (covered, total); keeps the entry with more lines when a file repeats."""
+    cur = files.get(name)
+    if cur is None or lines[1] > cur["lines"]["total"]:
+        files[name] = {"name": name, "lines": {"covered": lines[0], "total": lines[1]},
+                       "branches": {"covered": branches[0], "total": branches[1]},
+                       "missing": ranges(missing_lines), "source": source}
+
+
+def parse_cobertura(path, files):
+    tree = ET.parse(path)
+    per = {}
+    for cls in tree.getroot().iter():
+        if local(cls.tag) != "class":
+            continue
+        name = cls.get("filename") or cls.get("name") or "?"
+        entry = per.setdefault(name, {"lines": {}, "br": {}})
+        for line in cls.iter():
+            if local(line.tag) != "line":
+                continue
+            n = int(num(line.get("number")))
+            entry["lines"][n] = max(entry["lines"].get(n, 0), int(num(line.get("hits"))))
+            m = re.search(r"\((\d+)/(\d+)\)", line.get("condition-coverage") or "")
+            if m:
+                entry["br"][n] = (int(m.group(1)), int(m.group(2)))
+    for name, e in per.items():
+        lines = e["lines"]
+        covered = sum(1 for h in lines.values() if h > 0)
+        cov_file(files, name, (covered, len(lines)),
+                 (sum(b[0] for b in e["br"].values()), sum(b[1] for b in e["br"].values())),
+                 [n for n, h in lines.items() if h == 0], "cobertura")
+
+
+def parse_jacoco(path, files):
+    tree = ET.parse(path)
+    for pkg in tree.getroot().iter():
+        if local(pkg.tag) != "package":
+            continue
+        pname = pkg.get("name") or ""
+        for sf in pkg:
+            if local(sf.tag) != "sourcefile":
+                continue
+            name = (pname + "/" if pname else "") + (sf.get("name") or "?")
+            missing, line_c, br_c = [], (0, 0), (0, 0)
+            for child in sf:
+                t = local(child.tag)
+                if t == "line":
+                    if int(num(child.get("ci"))) == 0 and int(num(child.get("mi"))) > 0:
+                        missing.append(int(num(child.get("nr"))))
+                elif t == "counter":
+                    cov, miss = int(num(child.get("covered"))), int(num(child.get("missed")))
+                    if child.get("type") == "LINE":
+                        line_c = (cov, cov + miss)
+                    elif child.get("type") == "BRANCH":
+                        br_c = (cov, cov + miss)
+            cov_file(files, name, line_c, br_c, missing, "jacoco")
+
+
+def parse_lcov(path, files):
+    cur = None
+    with open(path, "r", errors="replace") as f:
+        for raw in f:
+            line = raw.strip()
+            if line.startswith("SF:"):
+                cur = {"name": line[3:], "lines": {}, "br": {}}
+            elif cur is None:
+                continue
+            elif line.startswith("DA:"):
+                parts = line[3:].split(",")
+                if len(parts) >= 2:
+                    n = int(num(parts[0]))
+                    cur["lines"][n] = max(cur["lines"].get(n, 0), int(num(parts[1])))
+            elif line.startswith("BRDA:"):
+                parts = line[5:].split(",")
+                if len(parts) == 4:
+                    key = (parts[0], parts[1], parts[2])
+                    taken = parts[3] not in ("-", "0")
+                    cur["br"][key] = cur["br"].get(key, False) or taken
+            elif line == "end_of_record":
+                lines = cur["lines"]
+                cov_file(files, cur["name"], (sum(1 for h in lines.values() if h > 0), len(lines)),
+                         (sum(1 for t in cur["br"].values() if t), len(cur["br"])),
+                         [n for n, h in lines.items() if h == 0], "lcov")
+                cur = None
+
+
+# ---- the report ----
+
+def build(found, base):
+    cases, files, sources = [], {}, []
+    for path, kind in found:
+        try:
+            {"junit": lambda p: parse_junit(p, cases), "cobertura": lambda p: parse_cobertura(p, files),
+             "jacoco": lambda p: parse_jacoco(p, files), "lcov": lambda p: parse_lcov(p, files)}[kind](path)
+            sources.append({"path": os.path.relpath(path, base), "kind": kind})
+        except (ET.ParseError, OSError, ValueError) as e:
+            print("unire-report: skipped %s: %s" % (path, e), file=sys.stderr)
+    report = {"unireReport": VERSION, "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "sources": sources}
+    if cases:
+        by = {"passed": 0, "failed": 0, "error": 0, "skipped": 0}
+        for c in cases:
+            by[c["status"]] += 1
+        suites = {}
+        for c in cases:
+            s = suites.setdefault(c["suite"], {"name": c["suite"], "tests": 0, "failed": 0, "error": 0, "skipped": 0, "time": 0.0})
+            s["tests"] += 1
+            s["time"] = round(s["time"] + c["time"], 3)
+            if c["status"] != "passed":
+                s[c["status"]] += 1
+        listed = [c for c in cases if c["status"] != "passed"]
+        passed = [c for c in cases if c["status"] == "passed"]
+        report["tests"] = {"total": len(cases), "passed": by["passed"], "failed": by["failed"], "error": by["error"],
+                           "skipped": by["skipped"], "time": round(sum(c["time"] for c in cases), 3),
+                           "suites": sorted(suites.values(), key=lambda s: s["name"]),
+                           "cases": listed + passed[:MAX_PASSED], "passedNotListed": max(0, len(passed) - MAX_PASSED)}
+    if files:
+        rows = sorted(files.values(), key=lambda f: (f["lines"]["covered"] / f["lines"]["total"]) if f["lines"]["total"] else 1.0)
+        lc = sum(f["lines"]["covered"] for f in rows)
+        lt = sum(f["lines"]["total"] for f in rows)
+        bc = sum(f["branches"]["covered"] for f in rows)
+        bt = sum(f["branches"]["total"] for f in rows)
+        report["coverage"] = {"lines": {"covered": lc, "total": lt}, "branches": {"covered": bc, "total": bt},
+                              "files": rows[:MAX_FILES], "filesNotListed": max(0, len(rows) - MAX_FILES)}
+    return report
+
+
+def summary(report):
+    out = []
+    t = report.get("tests")
+    if t:
+        out.append("Tests: %d (%d passed, %d failed, %d errors, %d skipped) in %.1fs" % (t["total"], t["passed"], t["failed"], t["error"], t["skipped"], t["time"]))
+        for c in [c for c in t["cases"] if c["status"] in ("failed", "error")][:10]:
+            out.append("  %s %s.%s: %s" % (c["status"].upper(), c["suite"], c["name"], (c["message"] or "").split("\n")[0][:160]))
+    c = report.get("coverage")
+    if c:
+        pct = lambda d: "%.1f%% (%d/%d)" % (100.0 * d["covered"] / d["total"], d["covered"], d["total"]) if d["total"] else "n/a"
+        out.append("Coverage: lines %s, branches %s" % (pct(c["lines"]), pct(c["branches"])))
+    return "\n".join(out)
+
+
+def default_output():
+    cwd = os.getcwd()
+    if os.path.isdir("/workspace") and (cwd == "/workspace" or cwd.startswith("/workspace/")):
+        return "/workspace/unire-report.json"
+    return os.path.join(cwd, "unire-report.json")
+
+
+def main(argv):
+    out, paths, i = None, [], 0
+    while i < len(argv):
+        a = argv[i]
+        if a in ("-h", "--help"):
+            print(__doc__.strip())
+            return 0
+        if a == "-o" and i + 1 < len(argv):
+            out, i = argv[i + 1], i + 2
+            continue
+        paths.append(a)
+        i += 1
+    found = find_reports(paths or ["."])
+    if not found:
+        print("unire-report: no test or coverage reports found in %s.\n"
+              "Run the tests with a report on first, for example:\n"
+              "  pytest --junitxml=junit.xml --cov --cov-report=xml\n"
+              "  mvn -q verify            (surefire and JaCoCo write under target/)\n"
+              "  ./gradlew test jacocoTestReport\n"
+              "or give the report file: unire-report path/to/junit.xml" % (", ".join(paths) or "the current folder"), file=sys.stderr)
+        return 2
+    out = out or default_output()
+    if not re.match(r"^unire-report.*\.json$", os.path.basename(out), re.I):
+        print("unire-report: note: the side panel only shows files named unire-report*.json", file=sys.stderr)
+    report = build(found, os.path.dirname(os.path.abspath(out)))
+    tmp = out + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(report, f, separators=(",", ":"))
+    os.replace(tmp, out)
+    print(summary(report))
+    print("Report written to %s" % out)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

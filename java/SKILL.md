@@ -25,12 +25,15 @@ Check with `command -v checkstyle` etc.; if one is missing it is off, so use the
 - `spotbugs -textui target/classes` finds bugs in compiled code: compile first.
 - They run on the newest JDK 17+ whatever `JAVA_HOME` is. Test coverage (JaCoCo) comes from the project's plugin: `mvn -q verify` or `./gradlew test jacocoTestReport`, then read `target/site/jacoco/jacoco.csv` or `build/reports/jacoco/`.
 
+- Maven is told to download with its older "wagon" transport (`MAVEN_OPTS`), because the default one ignores the sandbox's proxy settings and then cannot reach any repository while network protection is on. Do not remove it.
+
 ## How to work
 
 1. Look for `./mvnw`, `./gradlew`, `pom.xml`, `build.gradle` or `build.gradle.kts` to see which tool the project uses.
 2. Compile and test with the project's own command, quietly first: `mvn -q test`, `./gradlew test --console=plain`. On a failure read the report (`target/surefire-reports/`, `build/reports/tests/`), not just the console tail.
 3. Run one test class while you iterate: `mvn -q -Dtest=FooTest test`, `./gradlew test --tests FooTest`.
-4. Before you finish, run the full build the project's CI runs (usually `mvn -q verify` or `./gradlew check`).
+4. If the owner has the `test-report` add-on, run `unire-report` after the tests: it shows them the results and coverage in the side panel.
+5. Before you finish, run the full build the project's CI runs (usually `mvn -q verify` or `./gradlew check`).
 
 ## Limits
 

@@ -149,7 +149,8 @@
       "JAVA_HOME_17": "/opt/jdk/jdk17",
       "JAVA_HOME_21": "/opt/jdk/jdk21",
       "JAVA_HOME_25": "/opt/jdk/jdk25",
-      "UNIRE_JDTLS_CACHE": "${cache-dir}/jdtls"
+      "UNIRE_JDTLS_CACHE": "${cache-dir}/jdtls",
+      "MAVEN_OPTS": "-Dmaven.resolver.transport=wagon"
     },
     "files": [
       {

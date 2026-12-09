@@ -22,7 +22,8 @@ When to use: the project is Python and you need to run it, install its dependenc
 1. Look at `pyproject.toml`, `requirements*.txt`, `uv.lock`, `poetry.lock`, `tox.ini` and the CI config to see how the project is installed and tested, and use that.
 2. Make a venv in the project (`uv venv`, keep `.venv` out of commits: check `.gitignore`), install the dependencies, and run the tests with `.venv/bin/python -m pytest -q`.
 3. While you iterate run one test: `-k name` or `path/to/test_file.py::test_name`.
-4. Before you finish, run what the project's CI runs (usually `ruff check`, `ruff format --check`, a type check, `pytest`), in the project's venv.
+4. If the owner has the `test-report` add-on, run pytest with `--junitxml=junit.xml --cov --cov-report=xml` and then `unire-report`: it shows them the results and coverage in the side panel.
+5. Before you finish, run what the project's CI runs (usually `ruff check`, `ruff format --check`, a type check, `pytest`), in the project's venv.
 
 ## Limits
 

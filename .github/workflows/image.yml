@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        addons: ["3d-print", "cad", "office", "java", "python", "3d-print cad"]
+        addons: ["3d-print", "cad", "office", "java", "python", "test-report", "3d-print cad"]
     name: build-and-verify (${{ matrix.addons }})
     steps:
       - uses: actions/checkout@v7

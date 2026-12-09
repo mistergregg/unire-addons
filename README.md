@@ -103,6 +103,11 @@ you trust.
   which versions and tools to install, the default Python (no rebuild) and a package
   index, with a login if it needs one. Each installed Python also gets
   `PYTHON_<version>`. Adds about 45 MB per Python.
+- `test-report` - Test and coverage report for any language: `unire-report` gathers
+  JUnit XML, Cobertura, JaCoCo and lcov reports into one panel beside the chat
+  (failures with their messages, per-file coverage with the uncovered lines, and
+  what changed since the last run). Needs a Unire that lets a viewer claim a file by
+  name.
 - `web-search` - Web search for agents: `unire search` and `unire fetch`. All of it
   is in the add-on: a small Python engine (`web-search/services/server.py`, tests
   next to it) that tries your sources in the order you set (a SearXNG it runs next
