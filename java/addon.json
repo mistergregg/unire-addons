@@ -1,28 +1,109 @@
 {
   "name": "Java",
-  "summary": "JDKs (Temurin 8, 11, 17, 21 or 25: install only the ones you use), Maven and Gradle, and a custom artifact repository, all chosen in this add-on's settings.",
-  "size": "adds about 300 MB per JDK, 10 MB for Maven, 140 MB for Gradle",
+  "summary": "JDKs (Temurin 8, 11, 17, 21 or 25: install only the ones you use), Maven and Gradle, the jdtls language server, and an artifact repository (with a login if it needs one), all chosen in this add-on's settings.",
+  "size": "adds about 300 MB per JDK, 10 MB for Maven, 140 MB for Gradle, 150 MB for jdtls",
   "settings": [
-    {"key": "jdks", "label": "JDKs to install", "type": "order", "build": true,
-     "options": ["jdk8", "jdk11", "jdk17", "jdk21", "jdk25"],
-     "labels": {"jdk8": "Java 8", "jdk11": "Java 11", "jdk17": "Java 17", "jdk21": "Java 21", "jdk25": "Java 25"},
-     "default": "jdk21",
-     "help": "Only the ones switched on are put in the image (changing this builds it again). Each gets JAVA_HOME_<version>, for example JAVA_HOME_17. Switch another on later when you need it."},
-    {"key": "default-jdk", "label": "Default JDK", "type": "select", "within": "jdks",
-     "options": ["jdk8", "jdk11", "jdk17", "jdk21", "jdk25"],
-     "labels": {"jdk8": "Java 8", "jdk11": "Java 11", "jdk17": "Java 17", "jdk21": "Java 21", "jdk25": "Java 25"},
-     "default": "jdk21",
-     "help": "What JAVA_HOME, java and javac use. It must be one that is switched on above. Applies to the next chat, no rebuild."},
-    {"key": "tools", "label": "Build tools to install", "type": "order", "build": true,
-     "options": ["maven", "gradle"], "labels": {"maven": "Maven", "gradle": "Gradle"},
-     "default": "maven,gradle",
-     "help": "Only the ones switched on are put in the image. A project's own mvnw or gradlew always works, even for a tool left out here."},
-    {"key": "build-tool", "label": "Preferred build tool", "type": "select", "within": "tools",
-     "options": ["maven", "gradle"], "labels": {"maven": "Maven", "gradle": "Gradle"},
-     "default": "maven",
-     "help": "What the agent uses for a project that does not say. A project that has a pom.xml or build.gradle uses its own."},
-    {"key": "mirror-url", "label": "Artifact repository", "type": "url",
-     "help": "Leave empty for Maven Central. Otherwise an address like https://artifacts.example.com/repository/maven-public/ : Maven and Gradle then download everything from it. It must be reachable from the sandbox (allow it under Network if you filter traffic). No login can be given here: the sandbox must not hold one."}
+    {
+      "key": "jdks",
+      "label": "JDKs to install",
+      "type": "order",
+      "build": true,
+      "options": [
+        "jdk8",
+        "jdk11",
+        "jdk17",
+        "jdk21",
+        "jdk25"
+      ],
+      "labels": {
+        "jdk8": "Java 8",
+        "jdk11": "Java 11",
+        "jdk17": "Java 17",
+        "jdk21": "Java 21",
+        "jdk25": "Java 25"
+      },
+      "default": "jdk21",
+      "help": "Only the ones switched on are put in the image (changing this builds it again). Each gets JAVA_HOME_<version>, for example JAVA_HOME_17. Switch another on later when you need it."
+    },
+    {
+      "key": "default-jdk",
+      "label": "Default JDK",
+      "type": "select",
+      "within": "jdks",
+      "options": [
+        "jdk8",
+        "jdk11",
+        "jdk17",
+        "jdk21",
+        "jdk25"
+      ],
+      "labels": {
+        "jdk8": "Java 8",
+        "jdk11": "Java 11",
+        "jdk17": "Java 17",
+        "jdk21": "Java 21",
+        "jdk25": "Java 25"
+      },
+      "default": "jdk21",
+      "help": "What JAVA_HOME, java and javac use. It must be one that is switched on above. Applies to the next chat, no rebuild."
+    },
+    {
+      "key": "tools",
+      "label": "Build tools to install",
+      "type": "order",
+      "build": true,
+      "options": [
+        "maven",
+        "gradle"
+      ],
+      "labels": {
+        "maven": "Maven",
+        "gradle": "Gradle"
+      },
+      "default": "maven,gradle",
+      "help": "Only the ones switched on are put in the image. A project's own mvnw or gradlew always works, even for a tool left out here."
+    },
+    {
+      "key": "build-tool",
+      "label": "Preferred build tool",
+      "type": "select",
+      "within": "tools",
+      "options": [
+        "maven",
+        "gradle"
+      ],
+      "labels": {
+        "maven": "Maven",
+        "gradle": "Gradle"
+      },
+      "default": "maven",
+      "help": "What the agent uses for a project that does not say. A project that has a pom.xml or build.gradle uses its own."
+    },
+    {
+      "key": "mirror-url",
+      "label": "Artifact repository",
+      "type": "url",
+      "help": "Leave empty for Maven Central. Otherwise an address like https://artifacts.example.com/repository/maven-public/ : Maven and Gradle then download everything from it. Without a login it must be reachable from the sandbox (allow it under Network if you filter traffic). With a login, Unire fetches for the sandbox (see below), so it only has to be reachable from Unire."
+    },
+    {
+      "key": "mirror-user",
+      "label": "Artifact repository user",
+      "type": "text",
+      "help": "Only if the repository needs a login. The user and password stay in Unire: the sandbox asks Unire, which adds them when it fetches (GET and HEAD only, read-only). Needs network protection on (Internet only or Agent only), not Full access."
+    },
+    {
+      "key": "mirror-password",
+      "label": "Artifact repository password or token",
+      "type": "secret"
+    },
+    {
+      "key": "jdtls",
+      "label": "Java language server (jdtls)",
+      "type": "bool",
+      "build": true,
+      "default": "true",
+      "help": "Lets the agent find uses and definitions with unire-lsp. Adds about 150 MB and needs Java 17 or newer to be installed (it runs on the newest one). Changing this builds the image again."
+    }
   ],
   "sandbox": {
     "env": {
@@ -35,8 +116,21 @@
       "JAVA_HOME_25": "/opt/jdk/jdk25"
     },
     "files": [
-      {"to": "~/.m2/settings.xml", "from": "sandbox/settings.xml", "if": "mirror-url"},
-      {"to": "~/.gradle/init.d/unire-mirror.gradle", "from": "sandbox/mirror.gradle", "if": "mirror-url"}
+      {
+        "to": "~/.m2/settings.xml",
+        "from": "sandbox/settings.xml",
+        "if": "mirror-url"
+      },
+      {
+        "to": "~/.gradle/init.d/unire-mirror.gradle",
+        "from": "sandbox/mirror.gradle",
+        "if": "mirror-url"
+      }
     ]
+  },
+  "gateway": {
+    "url": "mirror-url",
+    "user": "mirror-user",
+    "password": "mirror-password"
   }
 }

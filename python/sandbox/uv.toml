@@ -1,0 +1,3 @@
+# unire-managed: written by Unire from the Python add-on's settings; delete this line to keep your own edits.
+index-url = "${index-url}"
+allow-insecure-host = ["unire-artifacts"]
