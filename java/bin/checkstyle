@@ -1,0 +1,7 @@
+#!/bin/sh
+# checkstyle [-c config.xml] File.java|dir ...: with no -c it uses Google's rules (-c /sun_checks.xml for Sun's).
+. "$(dirname "$(readlink -f "$0")")/lib-jdk17.sh"
+conf=""
+for a in "$@"; do [ "$a" = "-c" ] && conf=1; done
+if [ -z "$conf" ]; then set -- -c /google_checks.xml "$@"; fi
+exec "$JAVA17" -jar /opt/quality/checkstyle.jar "$@"

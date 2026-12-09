@@ -94,12 +94,20 @@ you trust.
   tool and an artifact repository to use instead of Maven Central. Each installed
   JDK also gets `JAVA_HOME_<version>`. Also the jdtls language server for
   `unire-lsp`, and an artifact repository, with a login if it needs one (Unire
-  fetches for the sandbox, so the login never enters it). Adds about 300 MB per JDK.
+  fetches for the sandbox, so the login never enters it). Optional quality tools
+  (google-java-format, Checkstyle, PMD, SpotBugs; versions pinned and checked).
+  Adds about 300 MB per JDK.
 - `python` - Python: standalone Pythons 3.9 to 3.13 installed with uv, ruff, pytest,
-  mypy and pyright (the language server for `unire-lsp`). In its settings you choose
+  mypy, pyright (the language server for `unire-lsp`), coverage, bandit, tox, nox
+  and Poetry, and a choice of keeping uv's and pip's package cache between chats. In its settings you choose
   which versions and tools to install, the default Python (no rebuild) and a package
   index, with a login if it needs one. Each installed Python also gets
   `PYTHON_<version>`. Adds about 45 MB per Python.
+- `test-report` - Test and coverage report for any language: `unire-report` gathers
+  JUnit XML, Cobertura, JaCoCo and lcov reports into one panel beside the chat
+  (failures with their messages, per-file coverage with the uncovered lines, and
+  what changed since the last run). Needs a Unire that lets a viewer claim a file by
+  name.
 - `web-search` - Web search for agents: `unire search` and `unire fetch`. All of it
   is in the add-on: a small Python engine (`web-search/services/server.py`, tests
   next to it) that tries your sources in the order you set (a SearXNG it runs next

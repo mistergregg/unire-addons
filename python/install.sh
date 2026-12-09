@@ -52,9 +52,10 @@ done
 
 # Tools get their own environments, so a project's venv is never touched.
 export UV_TOOL_DIR=/opt/uv-tools UV_TOOL_BIN_DIR=/usr/local/bin
-for t in ruff pytest mypy; do
+for t in ruff mypy coverage bandit tox nox poetry; do
   if on "$tools" "$t"; then uv tool install --python "/opt/py/$first/bin/python3" "$t"; fi
 done
+if on "$tools" pytest; then uv tool install --python "/opt/py/$first/bin/python3" pytest --with pytest-cov; fi
 if on "$tools" pyright; then npm install -g pyright; fi
 
 chmod 755 "$here"/bin/*

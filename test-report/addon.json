@@ -1,0 +1,8 @@
+{
+  "name": "Test and coverage report",
+  "summary": "Shows test results and coverage in the chat's side panel, for any language: unire-report gathers JUnit XML (Maven, Gradle, pytest, Go, Jest, ...), Cobertura, JaCoCo and lcov reports into one view that updates each time the agent runs it, with what changed since the last run.",
+  "size": "adds a few KB (needs the system Python 3 that the sandbox already has)",
+  "viewers": [
+    {"id": "report", "name": "Test and coverage report", "extensions": ["unire-report*.json"], "entry": "viewer/index.html"}
+  ]
+}

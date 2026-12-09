@@ -1,0 +1,4 @@
+#!/bin/sh
+# spotbugs -textui <classes dir or jar>: needs the code compiled first (mvn -q compile, ./gradlew classes).
+. "$(dirname "$(readlink -f "$0")")/lib-jdk17.sh"
+exec /opt/quality/spotbugs/bin/spotbugs "$@"

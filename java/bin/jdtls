@@ -10,9 +10,15 @@ for v in 25 21 17; do
 done
 if [ -z "$java" ]; then echo "jdtls: it needs Java 17, 21 or 25 (switch one on in the Java add-on's settings)" >&2; exit 1; fi
 case "$(uname -m)" in aarch64|arm64) cfg=config_linux_arm ;; *) cfg=config_linux ;; esac
-cache="${XDG_CACHE_HOME:-$HOME/.cache}/jdtls"
+cache="${UNIRE_JDTLS_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/jdtls}"
 data="$cache/data-$(pwd | cksum | cut -d' ' -f1)"
 mkdir -p "$data"
+# Every chat has the same folder names, so two chats at once would share this data folder and jdtls
+# refuses that. The one that gets the lock keeps it (until it ends); the other works in a temporary one.
+if command -v flock >/dev/null 2>&1; then
+  exec 9>"$data.lock"
+  if ! flock -n 9; then data=$(mktemp -d); fi
+fi
 # The configuration folder is written to, so it is a copy in the cache.
 if [ ! -d "$cache/$cfg" ]; then mkdir -p "$cache"; cp -R "/opt/jdtls/$cfg" "$cache/$cfg"; fi
 exec "$java" \
