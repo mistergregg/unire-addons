@@ -102,7 +102,7 @@
       "type": "bool",
       "build": true,
       "default": "true",
-      "help": "Lets the agent find uses and definitions with unire-lsp. Adds about 150 MB and needs Java 17 or newer to be installed (it runs on the newest one). Changing this builds the image again."
+      "help": "Lets the agent find uses and definitions with unire-lsp. Adds about 150 MB and needs Java 21 or newer to be installed (it runs on the newest one). Changing this builds the image again."
     },
     {
       "key": "quality",
