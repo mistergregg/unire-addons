@@ -4,5 +4,13 @@
   "size": "adds about 700 MB",
   "env": {
     "PATH": "/opt/office/bin:${PATH}"
-  }
+  },
+  "viewers": [
+    {
+      "id": "office",
+      "name": "Office documents",
+      "extensions": [".docx", ".xlsx", ".pptx"],
+      "entry": "viewer/index.html"
+    }
+  ]
 }
