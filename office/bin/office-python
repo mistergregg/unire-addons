@@ -1,0 +1,3 @@
+#!/bin/sh
+# office-python: the Python with the Office libraries (openpyxl, python-docx, python-pptx, reportlab, pandas, pypdf, pdfplumber).
+exec /opt/office/bin/python "$@"
