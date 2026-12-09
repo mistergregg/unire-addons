@@ -1,0 +1,4 @@
+#!/bin/sh
+# pmd check -d src -R rulesets/java/quickstart.xml -f text   (see pmd --help)
+. "$(dirname "$(readlink -f "$0")")/lib-jdk17.sh"
+exec /opt/quality/pmd/bin/pmd "$@"

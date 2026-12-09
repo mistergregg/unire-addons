@@ -94,9 +94,12 @@ you trust.
   tool and an artifact repository to use instead of Maven Central. Each installed
   JDK also gets `JAVA_HOME_<version>`. Also the jdtls language server for
   `unire-lsp`, and an artifact repository, with a login if it needs one (Unire
-  fetches for the sandbox, so the login never enters it). Adds about 300 MB per JDK.
+  fetches for the sandbox, so the login never enters it). Optional quality tools
+  (google-java-format, Checkstyle, PMD, SpotBugs; versions pinned and checked).
+  Adds about 300 MB per JDK.
 - `python` - Python: standalone Pythons 3.9 to 3.13 installed with uv, ruff, pytest,
-  mypy and pyright (the language server for `unire-lsp`). In its settings you choose
+  mypy, pyright (the language server for `unire-lsp`), coverage, bandit, tox, nox
+  and Poetry, and a choice of keeping uv's and pip's package cache between chats. In its settings you choose
   which versions and tools to install, the default Python (no rebuild) and a package
   index, with a login if it needs one. Each installed Python also gets
   `PYTHON_<version>`. Adds about 45 MB per Python.

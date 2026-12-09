@@ -1,7 +1,7 @@
 {
   "name": "Java",
   "summary": "JDKs (Temurin 8, 11, 17, 21 or 25: install only the ones you use), Maven and Gradle, the jdtls language server, and an artifact repository (with a login if it needs one), all chosen in this add-on's settings.",
-  "size": "adds about 300 MB per JDK, 10 MB for Maven, 140 MB for Gradle, 150 MB for jdtls",
+  "size": "adds about 300 MB per JDK, 10 MB for Maven, 140 MB for Gradle, 150 MB for jdtls, up to 130 MB for the quality tools",
   "settings": [
     {
       "key": "jdks",
@@ -103,6 +103,41 @@
       "build": true,
       "default": "true",
       "help": "Lets the agent find uses and definitions with unire-lsp. Adds about 150 MB and needs Java 17 or newer to be installed (it runs on the newest one). Changing this builds the image again."
+    },
+    {
+      "key": "quality",
+      "label": "Code quality tools to install",
+      "type": "order",
+      "build": true,
+      "options": [
+        "google-java-format",
+        "checkstyle",
+        "pmd",
+        "spotbugs"
+      ],
+      "labels": {
+        "google-java-format": "google-java-format (formatter)",
+        "checkstyle": "Checkstyle (style rules)",
+        "pmd": "PMD (bug patterns)",
+        "spotbugs": "SpotBugs (bytecode bugs)"
+      },
+      "default": "!google-java-format,!checkstyle,!pmd,!spotbugs",
+      "help": "None by default. Each switched on is put in the image as a command for the agent (changing this builds it again). They need Java 17 or newer installed. A project's own Maven/Gradle plugins (JaCoCo, Checkstyle in the pom) need nothing here."
+    },
+    {
+      "key": "cache-dir",
+      "label": "Language server data",
+      "type": "select",
+      "options": [
+        "/home/node/.cache/unire",
+        "/tmp/cache"
+      ],
+      "labels": {
+        "/home/node/.cache/unire": "Keep between chats",
+        "/tmp/cache": "Throw away with each chat"
+      },
+      "default": "/home/node/.cache/unire",
+      "help": "Where jdtls keeps its index. Kept: the next chat on the same project starts faster, and the data stays in the shared home folder until you delete it. Maven's and Gradle's own caches (~/.m2, ~/.gradle) are always in the shared home folder."
     }
   ],
   "sandbox": {
@@ -113,7 +148,8 @@
       "JAVA_HOME_11": "/opt/jdk/jdk11",
       "JAVA_HOME_17": "/opt/jdk/jdk17",
       "JAVA_HOME_21": "/opt/jdk/jdk21",
-      "JAVA_HOME_25": "/opt/jdk/jdk25"
+      "JAVA_HOME_25": "/opt/jdk/jdk25",
+      "UNIRE_JDTLS_CACHE": "${cache-dir}/jdtls"
     },
     "files": [
       {

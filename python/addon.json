@@ -1,30 +1,120 @@
 {
   "name": "Python",
   "summary": "Python 3.9 to 3.13 (install only the versions you use), uv, ruff, pytest, mypy and the pyright language server, and a package index of your own (with a login if it needs one), all chosen in this add-on's settings.",
-  "size": "adds about 45 MB per Python, 40 MB for uv, ruff and pytest, 60 MB for pyright",
+  "size": "adds about 45 MB per Python, 40 MB for uv, ruff and pytest, 60 MB for pyright, 10 to 40 MB for each other tool",
   "settings": [
-    {"key": "versions", "label": "Python versions to install", "type": "order", "build": true,
-     "options": ["py39", "py310", "py311", "py312", "py313"],
-     "labels": {"py39": "Python 3.9", "py310": "Python 3.10", "py311": "Python 3.11", "py312": "Python 3.12", "py313": "Python 3.13"},
-     "default": "py312",
-     "help": "Only the ones switched on are put in the image (changing this builds it again). Each gets PYTHON_<version>, for example PYTHON_311. Switch another on later when you need it."},
-    {"key": "default-python", "label": "Default Python", "type": "select", "within": "versions",
-     "options": ["py39", "py310", "py311", "py312", "py313"],
-     "labels": {"py39": "Python 3.9", "py310": "Python 3.10", "py311": "Python 3.11", "py312": "Python 3.12", "py313": "Python 3.13"},
-     "default": "py312",
-     "help": "What python and python3 run, and what uv uses to make a venv. It must be one that is switched on above. Applies to the next chat, no rebuild."},
-    {"key": "tools", "label": "Tools to install", "type": "order", "build": true,
-     "options": ["ruff", "pytest", "mypy", "pyright"],
-     "labels": {"ruff": "ruff (lint and format)", "pytest": "pytest", "mypy": "mypy (type checker)", "pyright": "pyright (type checker and language server)"},
-     "default": "ruff,pytest,pyright,!mypy",
-     "help": "Only the ones switched on are put in the image. pyright is what unire-lsp uses for .py files. A project's own venv can always have its own copy of any of them."},
-    {"key": "index-url", "label": "Package index", "type": "url",
-     "help": "Leave empty for PyPI. Otherwise the address of a PyPI-style index, for example https://artifacts.example.com/repository/pypi-proxy/simple/ : pip and uv then use it. Without a login it must be reachable from the sandbox (allow it under Network if you filter traffic). With a login, Unire fetches for the sandbox, so it only has to be reachable from Unire."},
-    {"key": "index-user", "label": "Package index user", "type": "text",
-     "help": "Only if the index needs a login. The user and password stay in Unire: the sandbox asks Unire, which adds them when it fetches (read-only). Needs network protection on (Internet only or Agent only), not Full access. The index must use relative file links (Artifactory, Nexus and devpi do)."},
-    {"key": "index-password", "label": "Package index password or token", "type": "secret"}
+    {
+      "key": "versions",
+      "label": "Python versions to install",
+      "type": "order",
+      "build": true,
+      "options": [
+        "py39",
+        "py310",
+        "py311",
+        "py312",
+        "py313"
+      ],
+      "labels": {
+        "py39": "Python 3.9",
+        "py310": "Python 3.10",
+        "py311": "Python 3.11",
+        "py312": "Python 3.12",
+        "py313": "Python 3.13"
+      },
+      "default": "py312",
+      "help": "Only the ones switched on are put in the image (changing this builds it again). Each gets PYTHON_<version>, for example PYTHON_311. Switch another on later when you need it."
+    },
+    {
+      "key": "default-python",
+      "label": "Default Python",
+      "type": "select",
+      "within": "versions",
+      "options": [
+        "py39",
+        "py310",
+        "py311",
+        "py312",
+        "py313"
+      ],
+      "labels": {
+        "py39": "Python 3.9",
+        "py310": "Python 3.10",
+        "py311": "Python 3.11",
+        "py312": "Python 3.12",
+        "py313": "Python 3.13"
+      },
+      "default": "py312",
+      "help": "What python and python3 run, and what uv uses to make a venv. It must be one that is switched on above. Applies to the next chat, no rebuild."
+    },
+    {
+      "key": "tools",
+      "label": "Tools to install",
+      "type": "order",
+      "build": true,
+      "options": [
+        "ruff",
+        "pytest",
+        "mypy",
+        "pyright",
+        "coverage",
+        "bandit",
+        "tox",
+        "nox",
+        "poetry"
+      ],
+      "labels": {
+        "ruff": "ruff (lint and format)",
+        "pytest": "pytest",
+        "mypy": "mypy (type checker)",
+        "pyright": "pyright (type checker and language server)",
+        "coverage": "coverage (reports)",
+        "bandit": "bandit (security checks)",
+        "tox": "tox (test environments)",
+        "nox": "nox (test sessions)",
+        "poetry": "Poetry (projects and locks)"
+      },
+      "default": "ruff,pytest,pyright,!mypy",
+      "help": "Only the ones switched on are put in the image. pyright is what unire-lsp uses for .py files. pytest comes with pytest-cov. A project's own venv can always have its own copy of any of them."
+    },
+    {
+      "key": "index-url",
+      "label": "Package index",
+      "type": "url",
+      "help": "Leave empty for PyPI. Otherwise the address of a PyPI-style index, for example https://artifacts.example.com/repository/pypi-proxy/simple/ : pip and uv then use it. Without a login it must be reachable from the sandbox (allow it under Network if you filter traffic). With a login, Unire fetches for the sandbox, so it only has to be reachable from Unire."
+    },
+    {
+      "key": "index-user",
+      "label": "Package index user",
+      "type": "text",
+      "help": "Only if the index needs a login. The user and password stay in Unire: the sandbox asks Unire, which adds them when it fetches (read-only). Needs network protection on (Internet only or Agent only), not Full access. The index must use relative file links (Artifactory, Nexus and devpi do)."
+    },
+    {
+      "key": "index-password",
+      "label": "Package index password or token",
+      "type": "secret"
+    },
+    {
+      "key": "cache-dir",
+      "label": "Package cache",
+      "type": "select",
+      "options": [
+        "/home/node/.cache/unire",
+        "/tmp/cache"
+      ],
+      "labels": {
+        "/home/node/.cache/unire": "Keep between chats",
+        "/tmp/cache": "Throw away with each chat"
+      },
+      "default": "/home/node/.cache/unire",
+      "help": "Where uv and pip keep downloaded packages. Kept: later chats install much faster, and the cache stays in the shared home folder until you delete it (uv cache clean). Thrown away: nothing piles up, every chat downloads again."
+    }
   ],
-  "gateway": {"url": "index-url", "user": "index-user", "password": "index-password"},
+  "gateway": {
+    "url": "index-url",
+    "user": "index-user",
+    "password": "index-password"
+  },
   "sandbox": {
     "env": {
       "UNIRE_PYTHON": "/opt/py/${default-python}/bin/python3",
@@ -34,11 +124,21 @@
       "PYTHON_310": "/opt/py/py310/bin/python3",
       "PYTHON_311": "/opt/py/py311/bin/python3",
       "PYTHON_312": "/opt/py/py312/bin/python3",
-      "PYTHON_313": "/opt/py/py313/bin/python3"
+      "PYTHON_313": "/opt/py/py313/bin/python3",
+      "UV_CACHE_DIR": "${cache-dir}/uv",
+      "PIP_CACHE_DIR": "${cache-dir}/pip"
     },
     "files": [
-      {"to": "~/.config/pip/pip.conf", "from": "sandbox/pip.conf", "if": "index-url"},
-      {"to": "~/.config/uv/uv.toml", "from": "sandbox/uv.toml", "if": "index-url"}
+      {
+        "to": "~/.config/pip/pip.conf",
+        "from": "sandbox/pip.conf",
+        "if": "index-url"
+      },
+      {
+        "to": "~/.config/uv/uv.toml",
+        "from": "sandbox/uv.toml",
+        "if": "index-url"
+      }
     ]
   }
 }

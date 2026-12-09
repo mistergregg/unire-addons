@@ -16,6 +16,15 @@ When to use: the project is Java (or another JVM language) and you need to compi
 - `unire-lsp refs|def|symbols File.java:<line> <name>` finds uses, definitions and the symbols of a file with the jdtls language server, which is more reliable than grep for a rename or an impact check. The first call on a project waits while jdtls imports it (it can take minutes, and needs the dependencies to be downloadable); later calls are quicker. If it says `jdtls` cannot start, the owner turned it off or has no JDK 17+ installed.
 - If the owner set an artifact repository, Maven (`~/.m2/settings.xml`) and Gradle (`~/.gradle/init.d/unire-mirror.gradle`) already use it for everything they download. Do not add other repositories or change those files. If a download fails with a connection or "not found" error, say so: the repository may need to be allowed in Unire's network settings, or may lack that artifact.
 
+## Quality tools (only if the owner switched them on)
+
+Check with `command -v checkstyle` etc.; if one is missing it is off, so use the project's own Maven/Gradle plugin instead, or say so.
+- `google-java-format --replace File.java` formats; `google-java-format --set-exit-if-changed --dry-run File.java` only checks (exit 1 = would change). Do not reformat files you were not asked to touch.
+- `checkstyle File.java|dir` uses Google's rules (`-c /sun_checks.xml` or `-c project-checkstyle.xml` for others). A project with its own Checkstyle config in the pom runs that with `mvn -q checkstyle:check`: prefer it.
+- `pmd check -d src -R rulesets/java/quickstart.xml -f text` finds bug patterns and unused code.
+- `spotbugs -textui target/classes` finds bugs in compiled code: compile first.
+- They run on the newest JDK 17+ whatever `JAVA_HOME` is. Test coverage (JaCoCo) comes from the project's plugin: `mvn -q verify` or `./gradlew test jacocoTestReport`, then read `target/site/jacoco/jacoco.csv` or `build/reports/jacoco/`.
+
 ## How to work
 
 1. Look for `./mvnw`, `./gradlew`, `pom.xml`, `build.gradle` or `build.gradle.kts` to see which tool the project uses.
@@ -25,5 +34,5 @@ When to use: the project is Java (or another JVM language) and you need to compi
 
 ## Limits
 
-- The first build in a chat downloads dependencies (slow); later ones in the same chat are faster. The Maven and Gradle caches are in the home folder.
+- The first build of a project downloads its dependencies (slow). Maven's and Gradle's caches (`~/.m2`, `~/.gradle`) are in the home folder, which every chat shares, so later chats reuse them.
 - If the repository needs a login, the owner saved it in Unire, not here: Maven and Gradle then talk to `http://unire-artifacts/java/`, which Unire answers by fetching from the real repository with the login. You never see the login. It only reads (GET, HEAD): you cannot publish to the repository from here. This works only while the chat has network protection on (not Full access).

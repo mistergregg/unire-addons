@@ -7,6 +7,7 @@ here=/opt/unire-addons/java
 jdks=${UNIRE_JDKS:-jdk21}
 tools=${UNIRE_TOOLS:-maven,gradle}
 jdtls=${UNIRE_JDTLS:-true}
+quality=${UNIRE_QUALITY:-}
 MAVEN_VERSION=3.9.9
 GRADLE_VERSION=8.12.1
 
@@ -53,6 +54,41 @@ if on "$tools" gradle; then
   rm -f /tmp/g.zip /tmp/g.sha
 fi
 
+# Code quality tools (each only if switched on). Versions are pinned and checked.
+# They run on the newest JDK of 17 or more (see bin/lib-jdk17.sh).
+fetch() { # fetch <url> <sha256> <file>
+  curl -fsSL "$1" -o "$3"
+  echo "$2  $3" | sha256sum -c -
+}
+if [ -n "$(echo "$quality" | tr ',' '\n' | grep -v '^!' | grep .)" ]; then
+  have17=false
+  for v in 17 21 25; do if [ -x "/opt/jdk/jdk$v/bin/java" ]; then have17=true; fi; done
+  $have17 || { echo "the quality tools need Java 17, 21 or 25 to be installed" >&2; exit 1; }
+  mkdir -p /opt/quality
+  if on "$quality" google-java-format; then
+    fetch "https://github.com/google/google-java-format/releases/download/v1.25.2/google-java-format-1.25.2-all-deps.jar" \
+      25157797a0a972c2290b5bc71530c4f7ad646458025e3484412a6e5a9b8c9aa6 /opt/quality/google-java-format.jar
+    ln -sf "$here/bin/google-java-format" /usr/local/bin/google-java-format
+  fi
+  if on "$quality" checkstyle; then
+    fetch "https://github.com/checkstyle/checkstyle/releases/download/checkstyle-10.21.1/checkstyle-10.21.1-all.jar" \
+      bbcdb8f2a30c1d10715a4ed5a45ae2a5d2d049b7002f70292ed0906ba4f2309e /opt/quality/checkstyle.jar
+    ln -sf "$here/bin/checkstyle" /usr/local/bin/checkstyle
+  fi
+  if on "$quality" pmd; then
+    fetch "https://github.com/pmd/pmd/releases/download/pmd_releases%2F7.9.0/pmd-dist-7.9.0-bin.zip" \
+      dcb363fe20c2cc6faa700f3bf49034ef29b9a18f8892530d425a3f3b15eeea0d /tmp/pmd.zip
+    unzip -q /tmp/pmd.zip -d /opt/quality && mv /opt/quality/pmd-bin-7.9.0 /opt/quality/pmd && rm -f /tmp/pmd.zip
+    ln -sf "$here/bin/pmd" /usr/local/bin/pmd
+  fi
+  if on "$quality" spotbugs; then
+    fetch "https://repo1.maven.org/maven2/com/github/spotbugs/spotbugs/4.9.0/spotbugs-4.9.0.zip" \
+      47a8fcafb93da34dcaa8ab862c24dfd16263b9d0feb89fc68bdf75445ac0fe25 /tmp/sb.zip
+    unzip -q /tmp/sb.zip -d /opt/quality && mv /opt/quality/spotbugs-4.9.0 /opt/quality/spotbugs && rm -f /tmp/sb.zip
+    ln -sf "$here/bin/spotbugs" /usr/local/bin/spotbugs
+  fi
+fi
+
 # The language server (unire-lsp uses it for .java files). It runs on Java 17 or newer.
 if [ "$jdtls" = true ]; then
   have17=false
@@ -74,4 +110,4 @@ fi
 chmod 755 "$here"/bin/*
 for t in java javac jar javadoc jshell jlink jcmd keytool; do ln -sf "$here/bin/jdk-tool" "/usr/local/bin/$t"; done
 ln -sf "$here/bin/unire-java" /usr/local/bin/unire-java
-chown -R node:node /opt/jdk /opt/maven /opt/gradle /opt/jdtls 2>/dev/null || true
+chown -R node:node /opt/jdk /opt/maven /opt/gradle /opt/jdtls /opt/quality 2>/dev/null || true
