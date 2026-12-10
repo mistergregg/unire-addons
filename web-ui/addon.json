@@ -1,0 +1,74 @@
+{
+  "name": "Web UI (React, Vite)",
+  "summary": "Previews and guidance for web front ends built with Vite (React, Vue, Svelte, ...) and plain static sites: the Preview tab runs the dev server on the chat's workspace so you can try a branch before merging, and the skill tells the agent how to build, test and photograph the app. Also lets Node's fetch (corepack, pnpm, yarn) use Unire's network filter.",
+  "size": "adds a few KB (Node and Chromium are in the sandbox already)",
+  "proxy": {
+    "env": {
+      "NODE_USE_ENV_PROXY": "1"
+    }
+  },
+  "previews": [
+    {
+      "id": "vite",
+      "name": "Vite app",
+      "hint": "Vite dev server in a browser frame \u00b7 it reloads by itself when the agent saves a file.",
+      "detect": {
+        "files": [
+          "package.json"
+        ],
+        "contains": [
+          {
+            "file": "package.json",
+            "matches": "\"vite\"\\s*:"
+          },
+          {
+            "file": "package.json",
+            "matches": "\"dev\"\\s*:"
+          }
+        ],
+        "skip_dirs": [
+          "node_modules"
+        ]
+      },
+      "command": [
+        "web-preview-vite"
+      ],
+      "port": 8080,
+      "ready": {
+        "http_path": "/"
+      },
+      "host_header": "localhost",
+      "priority": 20
+    },
+    {
+      "id": "static",
+      "name": "Static site",
+      "hint": "A static site served as it is.",
+      "detect": {
+        "files": [
+          "index.html"
+        ],
+        "skip_dirs": [
+          "node_modules",
+          "build",
+          "dist",
+          "vendor",
+          "output"
+        ]
+      },
+      "command": [
+        "python3",
+        "-m",
+        "http.server",
+        "8080",
+        "--bind",
+        "0.0.0.0"
+      ],
+      "port": 8080,
+      "ready": {
+        "http_path": "/"
+      },
+      "priority": 0
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+#!/bin/sh
+# flutter-shot [out.png] [WIDTHxHEIGHT] [web-dir]
+# Picture of the built web app, to look at and to share (unire share). Run `flutter build web` first.
+# Serves <web-dir> (default build/web) on a free local port, opens it in headless Chromium, which needs
+# several seconds (virtual time) to start Flutter, and stops the server.
+set -eu
+out=${1:-flutter-shot.png}
+size=${2:-480x800}
+dir=${3:-build/web}
+[ -f "$dir/index.html" ] || { echo "flutter-shot: no $dir/index.html: run flutter build web first" >&2; exit 1; }
+case "$size" in *x*) w=${size%x*}; h=${size#*x} ;; *) echo "flutter-shot: size must be like 480x800" >&2; exit 2 ;; esac
+port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
+python3 -m http.server "$port" --bind 127.0.0.1 --directory "$dir" >/dev/null 2>&1 &
+srv=$!
+trap 'kill $srv 2>/dev/null || true' EXIT INT TERM
+sleep 1
+timeout 120 chromium --headless --no-sandbox --disable-gpu --hide-scrollbars --window-size="$w,$h" \
+  --virtual-time-budget=20000 --screenshot="$out" "http://127.0.0.1:$port/" >/dev/null 2>&1 || true
+[ -s "$out" ] && echo "ok $out ($size)" || { echo "flutter-shot: no picture was made" >&2; exit 1; }

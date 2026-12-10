@@ -1,0 +1,27 @@
+{
+  "unire-managed": "written by Unire from the Java add-on; delete this key to keep your own edits",
+  "servers": [
+    {
+      "extensions": [
+        ".java"
+      ],
+      "language_id": "java",
+      "command": [
+        "jdtls"
+      ],
+      "root_markers": [
+        "pom.xml",
+        "build.gradle",
+        "build.gradle.kts",
+        "settings.gradle",
+        "settings.gradle.kts"
+      ],
+      "outermost_root": true,
+      "ready": {
+        "method": "language/status",
+        "type": "ServiceReady"
+      },
+      "timeout_seconds": 600
+    }
+  ]
+}

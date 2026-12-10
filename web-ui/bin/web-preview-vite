@@ -1,0 +1,11 @@
+#!/bin/sh
+# Runs a Vite project for Unire's Preview tab: installs its packages when node_modules is missing (with
+# pnpm or yarn, through corepack, when the repo has their lock file, else npm), then the project's own
+# dev script, listening on all addresses at port 8080 (the recipe's port).
+export COREPACK_ENABLE_DOWNLOAD_PROMPT=0 CI=true
+if [ ! -d node_modules ]; then
+  if [ -f pnpm-lock.yaml ]; then corepack pnpm install
+  elif [ -f yarn.lock ]; then corepack yarn install
+  else npm install --no-audit --no-fund; fi || exit 1
+fi
+exec npm run dev -- --host 0.0.0.0 --port 8080 --strictPort
