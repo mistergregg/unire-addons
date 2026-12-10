@@ -145,6 +145,41 @@ class WorkflowTests(unittest.TestCase):
         with self.assertRaises(workflows.WorkflowError):
             workflows.apply_overrides(workflow, ["noequals"])
 
+    def test_to_ui_format_converts_api_to_graph(self):
+        workflow = workflows.load("txt2img")
+        ui = workflows.to_ui_format(workflow)
+        self.assertEqual(ui["version"], 0.4)
+        self.assertEqual(
+            {node["id"] for node in ui["nodes"]},
+            {int(key) for key in workflow},
+        )
+        # Every link reference in the API format becomes one link entry.
+        link_refs = sum(
+            1
+            for node in workflow.values()
+            for value in node.get("inputs", {}).values()
+            if isinstance(value, list) and len(value) == 2 and isinstance(value[1], int)
+        )
+        self.assertEqual(len(ui["links"]), link_refs)
+        # Order is topological: producers come before their consumers.
+        order = {node["id"]: node["order"] for node in ui["nodes"]}
+        for _link_id, origin_id, _slot, target_id, _type, _tslot in ui["links"]:
+            self.assertLess(order[origin_id], order[target_id])
+        # Widgets hold the literal (non-link) inputs, in input order.
+        by_id = {node["id"]: node for node in ui["nodes"]}
+        self.assertEqual(by_id[1]["widgets_values"], [workflow["1"]["inputs"]["text"]])
+        self.assertEqual(by_id[8]["widgets_values"], [])
+
+    def test_to_ui_format_rejects_bad_nodes(self):
+        with self.assertRaises(workflows.WorkflowError):
+            workflows.to_ui_format({"not-a-number": {"class_type": "X"}})
+        with self.assertRaises(workflows.WorkflowError):
+            workflows.to_ui_format({"1": {"no_class_type": True}})
+        with self.assertRaises(workflows.WorkflowError):
+            workflows.to_ui_format(
+                {"1": {"class_type": "X", "inputs": {"link": ["9", 0]}}}
+            )
+
     def test_find_workflow_by_path_and_name(self):
         bundled = ROOT / "workflows" / "txt2img.json"
         self.assertEqual(workflows.find("txt2img"), bundled)
@@ -168,6 +203,19 @@ class ConfigTests(unittest.TestCase):
             finally:
                 os.environ.pop("COMFY_URL", None)
                 os.environ.pop("XDG_CONFIG_HOME", None)
+
+    def test_runs_dir_defaults_env_and_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.environ["XDG_CONFIG_HOME"] = tmp
+            try:
+                self.assertEqual(config.runs_dir(), Path(tmp) / "unire-comfy" / "runs")
+                config.save({"runs_dir": str(Path(tmp) / "from-file")})
+                self.assertEqual(config.runs_dir(), Path(tmp) / "from-file")
+                os.environ["COMFY_RUNS"] = tmp
+                self.assertEqual(config.runs_dir(), Path(tmp))
+            finally:
+                os.environ.pop("XDG_CONFIG_HOME", None)
+                os.environ.pop("COMFY_RUNS", None)
 
     def test_workflows_dir_prefers_user_then_bundled(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -246,6 +294,41 @@ class CliTests(unittest.TestCase):
         proc = self.run_cli("history", "-n", "3")
         self.assertIn("prompt-", proc.stdout)
 
+    def test_run_saves_the_workflow_it_queued(self):
+        proc = self.run_cli(
+            "run", "txt2img", "--set", "5.inputs.seed=42", "--wait", "--timeout", "10"
+        )
+        self.assertIn("saved workflow:", proc.stdout)
+        line = next(
+            l for l in proc.stdout.splitlines() if l.startswith("saved workflow: ")
+        )
+        path = Path(line.split("saved workflow: ", 1)[1])
+        self.assertTrue(path.is_file())
+        data = json.loads(path.read_text())
+        self.assertEqual(data["5"]["inputs"]["seed"], 42)
+
+    def test_get_workflow_pulls_a_run_from_history(self):
+        proc = self.run_cli("run", "txt2img", "--wait", "--timeout", "10")
+        line = next(l for l in proc.stdout.splitlines() if l.startswith("queued: "))
+        prompt_id = line.split("queued: ", 1)[1]
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "wf.json"
+            proc = self.run_cli("get-workflow", prompt_id, "--out", str(out))
+            self.assertTrue(out.is_file())
+            data = json.loads(out.read_text())
+            self.assertEqual(data["4"]["class_type"], "CheckpointLoaderSimple")
+
+    def test_to_ui_writes_a_loadable_graph(self):
+        proc = self.run_cli("to-ui", "txt2img")
+        ui = json.loads(proc.stdout)
+        self.assertIn("nodes", ui)
+        self.assertIn("links", ui)
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "graph.json"
+            self.run_cli("to-ui", "txt2img", "--out", str(out))
+            self.assertTrue(out.is_file())
+            self.assertEqual(json.loads(out.read_text())["version"], 0.4)
+
     def test_upload_then_reference_in_workflow(self):
         with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as handle:
             handle.write(b"fake")
@@ -260,6 +343,7 @@ class CliTests(unittest.TestCase):
         proc = self.run_cli("config", "show")
         shown = json.loads(proc.stdout)
         self.assertEqual(shown["url"], self.base)
+        self.assertIn("runs_dir", shown)
 
     def test_watch(self):
         proc = self.run_cli("watch", "--timeout", "10")

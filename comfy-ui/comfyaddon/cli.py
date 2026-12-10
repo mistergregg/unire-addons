@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 import sys
 import time
 import uuid
@@ -64,15 +65,17 @@ def cmd_config(args) -> int:
             "timeout": config.timeout(),
             "comfy_path": config.comfy_path() or "(not set)",
             "workflows_dir": str(config.workflows_dir()),
+            "runs_dir": str(config.runs_dir()),
             "config_file": str(config.config_path()),
         }
         _print_json(shown)
         return 0
     if args.config_command == "set":
         key, value = args.key, args.value
-        if key not in ("url", "timeout", "comfy_path", "workflows_dir"):
+        if key not in ("url", "timeout", "comfy_path", "workflows_dir", "runs_dir"):
             return _fail(
-                f"unknown setting {key!r}; use url, timeout, comfy_path or workflows_dir"
+                "unknown setting "
+                f"{key!r}; use url, timeout, comfy_path, workflows_dir or runs_dir"
             )
         data[key] = value
         config.save(data)
@@ -156,17 +159,30 @@ def cmd_history(args) -> int:
         return 0
     for prompt_id, entry in entries:
         status = (entry.get("status") or {}).get("status_str", "?")
-        outputs = entry.get("outputs") or {}
-        files = [
-            f.get("filename")
-            for node_outputs in outputs.values()
-            for f in node_outputs
-            if isinstance(f, dict) and f.get("filename")
-        ]
+        files = [item.get("filename") for item in _output_items(entry)]
         print(
             f"{prompt_id}  {status}  outputs: {', '.join(files) if files else '(none)'}"
         )
     return 0
+
+
+def _output_items(entry) -> list:
+    """The downloadable output items of a history entry.
+
+    Servers differ in shape: outputs may be {node_id: [item, ...]} or
+    {node_id: {output_name: [item, ...]}}; flatten both to items.
+    """
+    outputs = (entry or {}).get("outputs") or {}
+    items = []
+    for node_outputs in outputs.values():
+        groups = (
+            node_outputs.values() if isinstance(node_outputs, dict) else [node_outputs]
+        )
+        for group in groups:
+            for item in group or []:
+                if isinstance(item, dict) and item.get("filename"):
+                    items.append(item)
+    return items
 
 
 def cmd_save(args) -> int:
@@ -175,22 +191,18 @@ def cmd_save(args) -> int:
         entry = comfy.get_history(args.prompt_id)
         if not entry:
             return _fail(f"no history entry for {args.prompt_id}")
-        outputs = entry.get("outputs") or {}
         dest = Path(args.outdir).expanduser()
         dest.mkdir(parents=True, exist_ok=True)
         saved = []
-        for node_outputs in outputs.values():
-            for item in node_outputs or []:
-                if not isinstance(item, dict) or not item.get("filename"):
-                    continue
-                blob = comfy.view(
-                    item["filename"],
-                    item.get("subfolder", ""),
-                    item.get("type", "output"),
-                )
-                target = dest / item["filename"]
-                target.write_bytes(blob)
-                saved.append(target)
+        for item in _output_items(entry):
+            blob = comfy.view(
+                item["filename"],
+                item.get("subfolder", ""),
+                item.get("type", "output"),
+            )
+            target = dest / item["filename"]
+            target.write_bytes(blob)
+            saved.append(target)
         if not saved:
             return _fail("that run has no downloadable outputs")
         for path in saved:
@@ -219,13 +231,40 @@ def cmd_upload(args) -> int:
     return 0
 
 
+def _save_run_workflow(source: str, workflow: dict) -> Path:
+    """Write the exact JSON a run queued into the runs folder."""
+    stem = re.sub(r"[^A-Za-z0-9._-]", "_", Path(source).stem or "workflow")
+    stamp = time.strftime("%Y%m%d-%H%M%S", time.gmtime())
+    directory = config.runs_dir()
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"{stem}-{stamp}.json"
+    counter = 2
+    while path.exists():
+        path = directory / f"{stem}-{stamp}-{counter}.json"
+        counter += 1
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(workflow, handle, indent=2, ensure_ascii=False)
+        handle.write("\n")
+    return path
+
+
 def cmd_run(args) -> int:
     try:
         workflow = workflows.load(args.workflow)
         workflow, changes = workflows.apply_overrides(workflow, args.set or [])
+    except workflows.WorkflowError as error:
+        return _fail(str(error))
+    try:
+        saved = _save_run_workflow(args.workflow, workflow)
+    except OSError as error:
+        saved = None
+        print(f"warning: could not save the workflow ({error})", file=sys.stderr)
+    if saved is not None:
+        print(f"saved workflow: {saved}")
+    try:
         client_id = str(uuid.uuid4())
         prompt_id = _client(args).queue_prompt(workflow, client_id)
-    except (workflows.WorkflowError, client_mod.ComfyError) as error:
+    except client_mod.ComfyError as error:
         return _fail(str(error))
     print(f"queued: {prompt_id}")
     for change in changes:
@@ -237,12 +276,58 @@ def cmd_run(args) -> int:
             return _fail(str(error))
         status = (entry.get("status") or {}).get("status_str", "?")
         print(f"finished: {status}")
-        outputs = entry.get("outputs") or {}
-        for node_id, node_outputs in outputs.items():
-            for item in node_outputs or []:
-                if isinstance(item, dict) and item.get("filename"):
-                    print(f"  output: {item.get('filename')} (node {node_id})")
+        for item in _output_items(entry):
+            print(f"  output: {item.get('filename')}")
         return 0 if status == "success" else 1
+    return 0
+
+
+def cmd_get_workflow(args) -> int:
+    """Save the workflow a past run actually used, from the server's history."""
+    try:
+        entry = _client(args).get_history(args.prompt_id)
+    except client_mod.ComfyError as error:
+        return _fail(str(error))
+    if not entry:
+        return _fail(f"no history entry for {args.prompt_id}")
+    prompt = entry.get("prompt")
+    workflow = None
+    if isinstance(prompt, list) and len(prompt) >= 3 and isinstance(prompt[2], dict):
+        workflow = prompt[2]
+    elif isinstance(prompt, dict):
+        workflow = prompt
+    if workflow is None:
+        return _fail("the server's history for that run has no workflow to save")
+    if args.out:
+        path = Path(args.out).expanduser()
+    else:
+        safe_id = re.sub(r"[^A-Za-z0-9._-]", "_", args.prompt_id)
+        path = config.runs_dir() / f"{safe_id}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(workflow, handle, indent=2, ensure_ascii=False)
+        handle.write("\n")
+    print(path)
+    return 0
+
+
+def cmd_to_ui(args) -> int:
+    """Convert API-format workflow JSON to the UI graph format the
+    ComfyUI frontend loads, so the owner can open and edit it."""
+    try:
+        workflow = workflows.load(args.workflow)
+        ui = workflows.to_ui_format(workflow)
+    except workflows.WorkflowError as error:
+        return _fail(str(error))
+    text = json.dumps(ui, indent=2, ensure_ascii=False) + "\n"
+    if args.out:
+        path = Path(args.out).expanduser()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(text)
+        print(path)
+    else:
+        sys.stdout.write(text)
     return 0
 
 
@@ -493,6 +578,25 @@ def build_parser() -> argparse.ArgumentParser:
         "workflows", parents=[common], help="list local workflow templates"
     )
     p.set_defaults(func=cmd_workflows)
+
+    p = sub.add_parser(
+        "get-workflow",
+        parents=[common],
+        help="save the workflow a past run actually used",
+    )
+    p.add_argument("prompt_id")
+    p.add_argument("--out", help="write here instead of the runs folder")
+    p.set_defaults(func=cmd_get_workflow)
+
+    p = sub.add_parser(
+        "to-ui",
+        parents=[common],
+        help="convert API-format workflow JSON to the UI graph format "
+        "ComfyUI's window loads",
+    )
+    p.add_argument("workflow")
+    p.add_argument("--out", help="write here instead of stdout")
+    p.set_defaults(func=cmd_to_ui)
 
     p = sub.add_parser("nodes", parents=[common], help="list node types, or show one")
     p.add_argument("class_type", nargs="?")
