@@ -108,6 +108,10 @@ you trust.
   (failures with their messages, per-file coverage with the uncovered lines, and
   what changed since the last run). Needs a Unire that lets a viewer claim a file by
   name.
+- `comfy-ui` - ComfyUI control: `unire-comfy` starts/stops a local ComfyUI,
+  queues and watches workflows, sends input images in and generated images back
+  out, over ComfyUI's own HTTP + WebSocket API. Pure Python standard library;
+  in its settings you give it the ComfyUI address. Adds about 70 KB.
 - `web-search` - Web search for agents: `unire search` and `unire fetch`. All of it
   is in the add-on: a small Python engine (`web-search/services/server.py`, tests
   next to it) that tries your sources in the order you set (a SearXNG it runs next

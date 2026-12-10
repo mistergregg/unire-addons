@@ -1,0 +1,19 @@
+{
+  "name": "ComfyUI control",
+  "summary": "Control and run ComfyUI from the sandbox: start/stop a local install, queue and watch workflows, send photos in and generated images back out. Talks to ComfyUI's own HTTP + WebSocket API, so any stock install on your machine or network works.",
+  "size": "adds about 70 KB (pure Python, no dependencies)",
+  "settings": [
+    {
+      "key": "comfy-url",
+      "label": "ComfyUI address",
+      "type": "url",
+      "default": "http://127.0.0.1:8188",
+      "help": "Where unire-comfy talks to ComfyUI. 127.0.0.1 works when ComfyUI runs on the same machine; set your ComfyUI box's address (for example http://192.168.1.50:8188) when it runs elsewhere."
+    }
+  ],
+  "sandbox": {
+    "env": {
+      "COMFY_URL": "${comfy-url}"
+    }
+  }
+}
