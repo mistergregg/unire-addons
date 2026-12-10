@@ -108,9 +108,10 @@ you trust.
   `flutter-shot` pictures of the built web app. Unire's Preview tab runs the app in the same
   image, so the owner can try a branch before merging. Linux x86-64; no Android or iOS builds.
   Adds about 2.6 GB.
-- `web-ui` - A skill only (no image): how the agent builds, tests and photographs React/Vite
-  web apps, and how the owner tries the running app in Unire's Preview tab (the `vite`
-  recipe) before merging.
+- `web-ui` - Web front ends: the **Vite app** and **Static site** preview recipes (the Preview tab
+  runs the dev server on the chat's workspace, so you can try a branch before merging), a skill
+  for building, testing and photographing React/Vite apps, and Node's fetch (corepack, pnpm,
+  yarn) using Unire's network filter. Adds a few KB.
 - `test-report` - Test and coverage report for any language: `unire-report` gathers
   JUnit XML, Cobertura, JaCoCo and lcov reports into one panel beside the chat
   (failures with their messages, per-file coverage with the uncovered lines, and

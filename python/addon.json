@@ -137,6 +137,10 @@
         "to": "~/.config/uv/uv.toml",
         "from": "sandbox/uv.toml",
         "if": "index-url"
+      },
+      {
+        "to": "~/.config/unire/lsp.d/python.json",
+        "from": "sandbox/lsp.json"
       }
     ]
   }

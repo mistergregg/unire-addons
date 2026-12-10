@@ -1,0 +1,23 @@
+{
+  "unire-managed": "written by Unire from the Python add-on; delete this key to keep your own edits",
+  "servers": [
+    {
+      "extensions": [
+        ".py",
+        ".pyi"
+      ],
+      "language_id": "python",
+      "command": [
+        "pyright-langserver",
+        "--stdio"
+      ],
+      "root_markers": [
+        "pyproject.toml",
+        "setup.py",
+        "setup.cfg",
+        "pyrightconfig.json",
+        "requirements.txt"
+      ]
+    }
+  ]
+}

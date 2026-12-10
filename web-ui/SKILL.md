@@ -9,7 +9,7 @@ When to use: the project is a web front end (a `package.json` with `vite`, React
 
 ## What is there
 
-Node 22, npm, and corepack (pnpm and yarn, downloaded on first use through Unire's network filter) are in the sandbox already; so is Chromium for pictures. Nothing else needs installing. Use the package manager the project uses (`pnpm-lock.yaml` means pnpm, `yarn.lock` means yarn, else npm). A project's own scripts decide the rest: read `package.json` `scripts` first.
+Node 22, npm, and corepack (pnpm and yarn, downloaded on first use through Unire's network filter, which this add-on lets Node's fetch use) are in the sandbox already; so is Chromium for pictures. Nothing else needs installing. This add-on also provides the **Vite app** and **Static site** preview recipes for the Preview tab (below). Use the package manager the project uses (`pnpm-lock.yaml` means pnpm, `yarn.lock` means yarn, else npm). A project's own scripts decide the rest: read `package.json` `scripts` first.
 
 ## How to work
 
@@ -27,6 +27,6 @@ Node 22, npm, and corepack (pnpm and yarn, downloaded on first use through Unire
 
 ## Limits
 
-- The preview recipe is for Vite projects. Next.js and Create React App are not set up for it yet: say so rather than promising a preview; a built site can be previewed as a static site.
+- The preview recipes are for Vite projects and static sites. Next.js and Create React App are not set up for it yet: say so rather than promising a preview; a built site can be previewed as a static site.
 - The app in the preview is sent `Host: localhost`, so code that builds absolute links from the host name will use `localhost` there.
 - Packages come through the network filter; a private npm registry needs the owner to set it up.

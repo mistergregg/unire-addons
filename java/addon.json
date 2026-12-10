@@ -162,6 +162,10 @@
         "to": "~/.gradle/init.d/unire-mirror.gradle",
         "from": "sandbox/mirror.gradle",
         "if": "mirror-url"
+      },
+      {
+        "to": "~/.config/unire/lsp.d/java.json",
+        "from": "sandbox/lsp.json"
       }
     ]
   },
@@ -169,5 +173,10 @@
     "url": "mirror-url",
     "user": "mirror-user",
     "password": "mirror-password"
+  },
+  "proxy": {
+    "env": {
+      "JAVA_TOOL_OPTIONS": "-Dhttp.proxyHost=${proxy_host} -Dhttp.proxyPort=${proxy_port} -Dhttps.proxyHost=${proxy_host} -Dhttps.proxyPort=${proxy_port} -Dhttp.nonProxyHosts=localhost|127.0.0.1|[::1]"
+    }
   }
 }
