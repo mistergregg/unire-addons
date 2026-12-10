@@ -1,0 +1,3 @@
+#!/bin/sh
+# tojunit: flutter test --machine | tojunit -o junit.xml   (JUnit XML for unire-report; junitreport package)
+PUB_CACHE=/opt/dart-tools exec /opt/flutter/bin/dart pub global run junitreport:tojunit "$@"

@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        addons: ["3d-print", "cad", "office", "java", "python", "test-report", "office python", "3d-print cad"]
+        addons: ["3d-print", "cad", "office", "java", "python", "test-report", "flutter", "office python", "3d-print cad"]
     name: build-and-verify (${{ matrix.addons }})
     steps:
       # A change here that needs a change in Unire (a new add-on feature) is made on a branch of

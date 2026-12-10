@@ -103,6 +103,11 @@ you trust.
   which versions and tools to install, the default Python (no rebuild) and a package
   index, with a login if it needs one. Each installed Python also gets
   `PYTHON_<version>`. Adds about 45 MB per Python.
+- `flutter` - Flutter and Dart: the Flutter SDK (version chosen in its settings), `flutter
+  analyze`/`test`/`build web`, `dart format`, JUnit and coverage output for `test-report`, and
+  `flutter-shot` pictures of the built web app. Unire's Preview tab runs the app in the same
+  image, so the owner can try a branch before merging. Linux x86-64; no Android or iOS builds.
+  Adds about 2.6 GB.
 - `test-report` - Test and coverage report for any language: `unire-report` gathers
   JUnit XML, Cobertura, JaCoCo and lcov reports into one panel beside the chat
   (failures with their messages, per-file coverage with the uncovered lines, and

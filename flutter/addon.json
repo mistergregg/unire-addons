@@ -1,0 +1,28 @@
+{
+  "name": "Flutter",
+  "summary": "The Flutter SDK (with Dart) in the sandbox: the agent can run flutter pub get, analyze, test (with coverage and JUnit reports for the test-report add-on), dart format and build the web app, and look at it with flutter-shot. Unire's Preview tab runs the app in the same image, so it uses the same Flutter version.",
+  "size": "adds about 2.6 GB (Linux x86-64 only; web and desktop-less testing, no Android or iOS builds)",
+  "env": {
+    "PATH": "${PATH}:/opt/flutter/bin",
+    "FLUTTER_SUPPRESS_ANALYTICS": "true",
+    "DART_SUPPRESS_ANALYTICS": "true"
+  },
+  "settings": [
+    {"key": "version", "label": "Flutter version", "type": "select", "build": true,
+     "options": ["3.50.2", "3.47.9"],
+     "labels": {"3.50.2": "Flutter 3.50.2 (Dart 3.14)", "3.47.9": "Flutter 3.47.9 (Dart 3.13)"},
+     "default": "3.50.2",
+     "help": "The stable release put in the image (changing this builds it again). The Preview tab runs the app with the same version."},
+    {"key": "cache-dir", "label": "Package cache", "type": "select",
+     "options": ["/home/node/.cache/unire", "/tmp/cache"],
+     "labels": {"/home/node/.cache/unire": "Keep between chats", "/tmp/cache": "Throw away with each chat"},
+     "default": "/home/node/.cache/unire",
+     "help": "Where pub keeps downloaded packages. Kept: later chats run flutter pub get much faster, and the cache stays in the shared home folder until you delete it. Thrown away: nothing piles up. (The Preview tab always starts clean.)"}
+  ],
+  "sandbox": {
+    "env": {
+      "PUB_CACHE": "${cache-dir}/pub"
+    }
+  },
+  "previews": ["flutter"]
+}
