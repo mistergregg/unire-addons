@@ -75,7 +75,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        addons: ["web-search"]
+        addons: ["web-search", "web-ui"]
     name: validate (${{ matrix.addons }})
     steps:
       # A change here that needs a change in Unire (a new add-on feature) is made on a branch of

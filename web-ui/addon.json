@@ -1,0 +1,4 @@
+{
+  "name": "Web UI (React, Vite)",
+  "summary": "How the agent builds, tests and looks at React and other Vite web apps in the sandbox, and how the owner tries the running app in Unire's Preview tab before merging. A skill only: it adds no tools and needs no image build."
+}
