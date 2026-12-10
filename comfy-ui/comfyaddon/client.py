@@ -119,7 +119,12 @@ class ComfyClient:
         return self._json("GET", "/history") or {}
 
     def get_history(self, prompt_id: str):
-        return self._json("GET", "/history/" + urllib.parse.quote(prompt_id)) or {}
+        entry = self._json("GET", "/history/" + urllib.parse.quote(prompt_id)) or {}
+        if isinstance(entry, dict) and prompt_id in entry:
+            # Some server versions answer /history/<id> with the entry keyed
+            # by the prompt id instead of the entry itself.
+            entry = entry[prompt_id]
+        return entry if isinstance(entry, dict) else {}
 
     def delete_history(self, prompt_id: str | None = None):
         if prompt_id:

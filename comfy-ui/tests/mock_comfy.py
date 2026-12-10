@@ -163,13 +163,15 @@ class Handler(BaseHTTPRequestHandler):
                 STATE["history"][prompt_id] = {
                     "prompt": [None, prompt_id, data.get("prompt"), None],
                     "outputs": {
-                        "9": [
-                            {
-                                "filename": prompt_id + "_00001_.png",
-                                "subfolder": "",
-                                "type": "output",
-                            }
-                        ]
+                        "9": {
+                            "images": [
+                                {
+                                    "filename": prompt_id + "_00001_.png",
+                                    "subfolder": "",
+                                    "type": "output",
+                                }
+                            ]
+                        }
                     },
                     "status": {"status_str": "success", "completed": True},
                 }

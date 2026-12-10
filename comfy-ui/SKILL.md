@@ -22,6 +22,11 @@ unire-comfy config set url http://192.168.1.50:8188
   `interrupt` stops the current job.
 - `unire-comfy workflows` - list the bundled workflow templates (txt2img,
   img2img) and any you add to the templates folder.
+- `unire-comfy get-workflow <prompt-id> [--out file]` - save the workflow a
+  past run actually used, pulled from the server's history.
+- `unire-comfy to-ui <template-or-file.json> [--out file]` - convert
+  API-format workflow JSON to the UI graph format ComfyUI's window loads, so
+  the owner can open it (drag-and-drop or Open) and edit it themselves.
 - `unire-comfy run <template-or-file.json> --set path=value ... [--wait]` -
   queue a workflow. `--set` takes a dotted path (`5.inputs.seed=42`) or a bare
   input name (`seed=42`, set on every node that has that input). `--wait`
@@ -47,6 +52,21 @@ unire-comfy config set url http://192.168.1.50:8188
 3. `unire-comfy run img2img --set 10.inputs.image=<name> --set 1.inputs.text="<prompt>" --wait`
 4. `unire-comfy save <prompt-id> <dir>` and share the result back with the
    owner (`unire share`).
+
+## Always show the owner the workflow
+
+Every `run` now saves the exact JSON it queued (with the `--set` overrides
+applied) into the runs folder and prints `saved workflow: <path>`. That folder
+defaults to `~/.config/unire-comfy/runs`; set `COMFY_RUNS` or
+`unire-comfy config set runs_dir <dir>` to move it. Always `unire share` that
+file with the owner around a generation so they can see what was queued.
+
+So the owner can view and update the workflow in their own ComfyUI window,
+also run `unire-comfy to-ui <workflow> --out /tmp/workflow.json` and share
+that file: it is the UI graph format the frontend loads. When the owner edits
+a workflow and sends it back, save it as a template (API format) in the
+workflows folder so later runs can reuse it. The owner can also watch runs
+live by opening their ComfyUI address in a browser.
 
 Workflow templates live in `workflows/` (API-format JSON - the format ComfyUI
 exports with "Export (API)" in developer mode). To teach the add-on a new

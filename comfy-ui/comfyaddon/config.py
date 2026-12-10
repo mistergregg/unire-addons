@@ -85,3 +85,16 @@ def workflows_dir(explicit: str | None = None) -> Path:
     bundled = Path(__file__).resolve().parent.parent / "workflows"
     user = config_path().parent / "workflows"
     return user if user.is_dir() else bundled
+
+
+def runs_dir(explicit: str | None = None) -> Path:
+    """Where the JSON of every workflow that was run is kept."""
+    if explicit:
+        return Path(explicit).expanduser()
+    env = os.environ.get("COMFY_RUNS")
+    if env:
+        return Path(env).expanduser()
+    stored = load().get("runs_dir")
+    if stored:
+        return Path(str(stored)).expanduser()
+    return config_path().parent / "runs"
